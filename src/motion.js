@@ -1,5 +1,7 @@
-import { SPEED, HZ, RADIUS, TURN, GAIT } from './config.js'
-import { at, clamp, distance, neighbors, route, bug, canCross } from './grid.js'
+import { ENEMIES, SPEED, HZ, RADIUS, TURN, GAIT } from './config.js'
+import { decide, sense, wander } from './ai.js'
+import { advanceHop, considerHop, seekExit } from './raven.js'
+import { active, at, clamp, distance, neighbors, route, bug, canCross } from './grid.js'
 
 export function actor(kind, c) {
   return {
@@ -21,7 +23,7 @@ export function actor(kind, c) {
     wait: 0,
   }
 }
-export const active = (a) => !a.dead && !a.escaped && !a.tunnel
+export { active }
 export function pose(a, dx, dy) {
   const speed = Math.hypot(dx, dy)
   if (speed > 0.001) {
@@ -79,7 +81,7 @@ export function blocked(g, a, x, y, permitPush = false) {
         (c.wall ||
           (c.exit && !m.open) ||
           (m.water && !m.water.done && m.water.gate === c.i) ||
-          (a.kind !== 'player' && (c.safe || c.exit))) &&
+          (a.kind !== 'player' && (c.safe || c.exit || c.zone !== at(m, a).zone))) &&
         touches(x, y, c, 0.5, 0.5)
       )
         return true
@@ -148,33 +150,18 @@ export function move(g, p, input) {
   pose(p, p.x - ox, p.y - oy)
   if (distance({ x: ox, y: oy }, p) > 0.07 && g.tick % 8 === 0) g.emit('step', p)
 }
-function chooseTarget(g, a) {
-  const m = g.map
-  if (a.lured > g.tick) return m.scent.id
-  const targets = g.players.filter((p) => active(p) && !p.god && !at(m, p).safe && !at(m, p).exit)
-  if (!targets.length || (a.kind === 'crow' && g.tick % 270 < 95)) {
-    if (a.patrol == null || at(m, a).i === a.patrol) a.patrol = g.paths[Math.floor(g.rand() * g.paths.length)]
-    return a.patrol
-  }
-  let t = targets.sort((a1, b) => distance(a, a1) - distance(a, b))[0]
-  if (a.kind === 'raven' && g.tick % 210 < 150) t = targets.sort((a1, b) => b.score - a1.score)[0]
-  let id = at(m, t).i
-  if (a.kind === 'cat' && g.rand() < 0.6) {
-    let d = Math.abs(t.vx) > Math.abs(t.vy) ? Math.sign(t.vx) : m.w * Math.sign(t.vy)
-    for (let k = 0; k < 4 && d && canCross(m, id, id + d, a.kind); k++) {
-      const prev = id
-      id += d
-      const turns = neighbors(m, id, a.kind).filter((i) => i !== prev)
-      if (turns.length !== 1) break
-      d = turns[0] - id
-    }
-  }
-  return id
-}
 export function chase(g, a) {
   const m = g.map,
     here = at(m, a),
-    spec = m.spec
+    spec = m.spec,
+    profile = ENEMIES[a.kind]
+  if (a.hop) {
+    advanceHop(g, a)
+    return
+  }
+  if (profile.role === 'scout') sense(g, a)
+  a.speed = spec.speed * profile.speed * (a.boostUntil > g.tick ? profile.chaseMultiplier : 1)
+  if (profile.role === 'raven' && here.zone && a.next === -1 && g.tick >= a.leaveAt && seekExit(g, a)) return
   // Finish a legal edge before choosing the next one. A new reservation can
   // invalidate a pending edge, in which case retreat to the current centre.
   if (a.revision !== m.revision || (m.log?.turn && m.log.ids.includes(here.i))) {
@@ -187,23 +174,27 @@ export function chase(g, a) {
     return
   }
   if (a.next < 0) {
-    const goal = chooseTarget(g, a)
+    const goal = decide(g, a)
+    if (profile.role === 'raven' && !here.zone && !(a.lured > g.tick) && considerHop(g, a, goal)) return
     if (goal === here.i && a.lured > g.tick) return
     const options = neighbors(m, here.i, a.kind).filter(
       (j) => !(a.cooldown && distance(here, m.cells[j]) > 1),
     )
-    if (!a.plan?.length || a.goal !== goal || options.length > 2 || !options.includes(a.plan[0])) {
+    if (goal < 0) a.plan = null
+    else if (!a.plan?.length || a.goal !== goal || !options.includes(a.plan[0])) {
       a.goal = goal
       a.plan = route(m, here.i, goal, a.kind)
       a.searches = (a.searches || 0) + 1
     }
-    const alt = options.filter((i) => i !== a.prev)
-    const error = spec.error * (a.kind === 'caterpillar' ? 0.22 : 1)
-    if (!a.plan.length || !options.includes(a.plan[0]) || (alt.length > 1 && g.rand() < error)) {
-      const choices = alt.length ? alt : options
-      if (!choices.length) return
-      a.next = choices[Math.floor(g.rand() * choices.length)]
+    const deliberate = profile.role === 'pursuer' || profile.role === 'scout' || a.lured > g.tick
+    if (
+      !a.plan?.length ||
+      !options.includes(a.plan[0]) ||
+      (!deliberate && options.length > 2 && g.rand() < spec.error)
+    ) {
+      a.next = wander(g, a, options)
       a.plan = null
+      if (a.next < 0) return
     } else a.next = a.plan.shift()
     a.prev = here.i
     if (options.length > 2) a.wait = spec.delay
@@ -214,7 +205,7 @@ export function chase(g, a) {
   }
   const t = m.cells[a.next],
     d = distance(a, t),
-    step = (spec.speed * (a.kind === 'caterpillar' ? 0.86 : 1)) / HZ
+    step = a.speed / HZ
   const k = d ? Math.min(1, step / d) : 0,
     dx = (t.x - a.x) * k,
     dy = (t.y - a.y) * k

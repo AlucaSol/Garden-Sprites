@@ -343,6 +343,15 @@ test('two gardeners and live chasers stay inside valid cells under sustained ran
       g.step(inputs)
       for (const a of g.actors)
         if (active(a)) {
+          if (a.hop && a.state !== 'prepare') {
+            assert.equal(a.kind, 'raven')
+            const { from, hedge, to } = a.hop
+            assert.ok(g.map.cells[hedge].wall)
+            assert.ok(g.map.cells[from].walkable && g.map.cells[to].walkable)
+            assert.ok([from, hedge, to].includes(at(g.map, a).i))
+            assert.ok(Math.abs(distance(a, g.map.cells[from]) + distance(a, g.map.cells[to]) - 2) < 1e-6)
+            continue
+          }
           assert.ok(at(g.map, a).walkable)
           assert.ok(!blocked(g, a, a.x, a.y))
         }

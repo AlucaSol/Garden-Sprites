@@ -3,6 +3,59 @@ export const UNLOCK_ALL = false
 export const HZ = 30
 export const SPEED = 4.65
 export const RADIUS = 0.28
+// Simulation ticks, grid cells and speed relative to the existing level curve.
+export const ENEMIES = {
+  beetle: { role: 'pursuer', speed: 1, switchAdvantage: 2 },
+  caterpillar: {
+    role: 'scout',
+    speed: 0.86,
+    chaseMultiplier: 1.4,
+    sight: 7,
+    viewDegrees: 155,
+    senseTicks: 3,
+    memoryTicks: 4 * HZ,
+    boostTicks: 2 * HZ,
+    searchTicks: 1.5 * HZ,
+    alertTicks: 18,
+  },
+  cat: { role: 'predict', speed: 1, predictChance: 0.6 },
+  crow: { role: 'patrol', speed: 1, cycle: 270, patrolTicks: 95 },
+  raven: {
+    role: 'raven',
+    speed: 1,
+    leaderTicks: 150,
+    cycle: 210,
+    firstHop: 3 * HZ,
+    cooldown: 10 * HZ,
+    hopChance: 0.17,
+    prepare: 18,
+    ascent: 9,
+    perch: 5,
+    descent: 9,
+    landingGrace: 5,
+    investigate: 3 * HZ,
+    minDetour: 6,
+  },
+}
+// Distances count traversed grid edges. Five cells take about 1.1 seconds to
+// retrace, enough for the fastest normal chaser to advance about three cells.
+export const FAIRNESS = {
+  maxDeadEnd: 5,
+  reviewFrom: 4,
+  preferredSpacing: 4,
+  maxUnprotectedRetreat: 5,
+  maxExtraHedges: 5,
+  maxHedgeFraction: 0.085,
+  maxZoneSize: 6,
+  minExits: 2,
+  preferredExits: 3,
+  expandedStartChance: 0.48,
+  additionalZoneChance: 0.38,
+  maxZones: 2,
+  shortcutChance: 0.45,
+  minDetour: 8,
+  maxRepairs: 10,
+}
 export const TURN = 14,
   FLOW = 7,
   BLOOM = 51,

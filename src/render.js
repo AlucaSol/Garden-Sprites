@@ -1,13 +1,15 @@
 import { GAIT, TURN, BLOOM, FLOW, HZ, TUNNEL } from './config.js'
-import { adjacent, at, bug, clamp, distance } from './grid.js'
+import { Landscape } from './landscape.js'
+import { elevation } from './raven.js'
+import { bug, clamp, distance } from './grid.js'
 import { active } from './motion.js'
 const pi = Math.PI
 const ease = (x) => x * x * (3 - 2 * x)
-const flowers = ['decor.flower.yellow', 'decor.flower.blue', 'decor.flower.pink']
 const colors = ['#ff6949', '#579eff']
 export class Renderer {
   constructor(canvas, assets) {
     this.canvas = canvas
+    this.landscape = new Landscape(assets)
     this.ctx = canvas.getContext('2d', { alpha: false })
     this.paint = assets.draw.bind(assets, this.ctx)
     this.particles = Array.from({ length: 192 }, () => ({ life: 0 }))
@@ -16,7 +18,7 @@ export class Renderer {
   }
   resize(m) {
     const el = this.canvas,
-      ratio = Math.min(2, devicePixelRatio)
+      ratio = Math.min(2, devicePixelRatio, Math.sqrt(4_000_000 / (el.clientWidth * el.clientHeight)))
     const w = Math.round(el.clientWidth * ratio),
       h = Math.round(el.clientHeight * ratio)
     if (el.width !== w || el.height !== h) {
@@ -25,6 +27,7 @@ export class Renderer {
     }
     this.unit = Math.min(w / (m.w + 0.8), h / (m.h + 0.8))
     const u = this.unit
+    this.landscape.assets.tilePixels = u
     this.ctx.setTransform(u, 0, 0, u, (w - (m.w - 1) * u) / 2, (h - (m.h - 1) * u) / 2)
   }
   oval(x, y, w, h, color, angle = 0) {
@@ -79,94 +82,27 @@ export class Renderer {
     if (this.level !== m) {
       this.level = m
       this.particles.forEach((p) => (p.life = 0))
-      for (const cell of m.cells) {
-        const sides = adjacent(m, cell.i).filter((i) => m.cells[i].wall && !m.cells[i].lawn)
-        const shape =
-          sides.length === 2
-            ? sides[0] + sides[1] === cell.i * 2
-              ? 'straight'
-              : 'corner'
-            : sides.length > 2
-              ? 'junction'
-              : 'end'
-        cell.hedge = 'wall.hedge.' + shape
-      }
     }
     this.resize(m)
-    const cols = Math.ceil(this.canvas.width / this.unit / 2),
-      rows = Math.ceil(this.canvas.height / this.unit / 2)
-    const near = (cell) => g.actors.some((a) => active(a) && distance(a, cell) < 1.07)
-    for (let y = (m.h >> 1) - rows; y <= (m.h >> 1) + rows; y++)
-      for (let x = (m.w >> 1) - cols; x <= (m.w >> 1) + cols; x++) {
-        const cell = x >= 0 && x < m.w && y >= 0 && y < m.h ? m.cells[y * m.w + x] : null
-        const v = Math.abs(x * 157 + y * 269 + x * y * 13 + 17 * y * y)
-        if (!cell || cell.lawn) {
-          draw('tile.lawn', x, y, 1.03)
-          if (v % 5 === 2 || (cell && v % 7 === 0))
-            draw(
-              flowers[v % 3],
-              x + ((v % 8) - 4) * 0.07,
-              y + ((v % 11) - 5) * 0.044,
-              0.46,
-              0.46,
-              Math.sin(t + v) * 0.13,
-            )
-          continue
-        }
-        if (cell.wall) {
-          c.fillStyle = '#467f39'
-          c.fillRect(x - 0.51, y - 0.51, 1.02, 1.02)
-          continue
-        }
-        const age = g.tick - cell.since
-        const grown = cell.grown && age >= 8
-        draw(grown || !cell.required ? 'tile.path.grass' : 'tile.path.dirt', x, y, 1.035)
-        if (cell.grown && !grown) {
-          c.save()
-          c.beginPath()
-          c.arc(x, y, 0.13 + age * 0.08, 0, 2 * pi)
-          c.clip()
-          draw('tile.path.grass', x, y, 1.02)
-          c.restore()
-        }
-      }
-    if (m.n === 1) draw('decor.pond', 5.29, 7.83, 2.96, 1.2)
-    for (const cell of m.cells) {
-      const { x, y, i } = cell
-      if (!cell.grown) continue
-      for (const j of adjacent(m, i)) {
-        const b = m.cells[j]
-        if (b.grown || b.safe || b.exit) {
-          this.line(x, y, (b.x - x) * 0.52, (b.y - y) * 0.52, 0.088, '#478f47')
-          this.line(x, y, (b.x - x) * 0.52, (b.y - y) * 0.52, 0.043, '#81dcca')
-        }
-      }
-      if (i % 3 === 1)
-        draw(
-          flowers[(i % 5) % 3],
-          x + 0.28,
-          y - 0.25,
-          0.32,
-          0.32,
-          near(cell) ? 0.35 : Math.sin(t + i) * 0.085,
-        )
-    }
-    for (const cell of m.cells) {
-      if (!cell.wall || cell.lawn) continue
-      const { x, y, i } = cell
-      this.oval(x, y + 0.098, 0.55, 0.536, '#3f412750')
-      const rustle = near(cell) ? Math.sin(t * 21 + i) * 0.027 : 0
-      draw(cell.hedge, x + rustle, y - 0.025, 1.075, 1.11, rustle)
-      if (i % 11 === 4 || i % 17 === 5) draw(flowers[i % 3], x + 0.16, y - 0.12, 0.43, 0.43, rustle * 4)
-    }
+    this.landscape.paint(g, this, t)
     this.pieces(g, t)
     const start = m.cells[m.start],
       exit = m.cells[m.end],
       b = g.bloom / BLOOM
-    const pass = g.players.some(
-      (p) => active(p) && Math.abs(p.y - start.y + 0.5) < 0.43 && Math.abs(p.x - start.x) < 0.65,
-    )
-    draw('safe.thorns.closed', start.x, start.y - 0.5, 1.14, 1, 0, pass ? 0.22 : 1)
+    const curtain = (x, y, vertical) => {
+      const pass = g.players.some((p) => active(p) && (p.x - x) ** 2 + (p.y - y) ** 2 < 0.45 ** 2)
+      draw('safe.thorns.closed', x, y, 1.14, 1, vertical ? pi / 2 : 0, pass ? 0.22 : 1)
+    }
+    if (!start.zone) curtain(start.x, start.y - 0.5, false)
+    for (const id of m.passages) {
+      const a = m.cells[id]
+      curtain(a.x, a.y, m.cells[id + 1].walkable)
+    }
+    for (const [i, j] of m.curtains) {
+      const a = m.cells[i],
+        z = m.cells[j]
+      curtain((a.x + z.x) / 2, (a.y + z.y) / 2, a.y === z.y)
+    }
     const part = ease(clamp((b - 0.52) / 0.48, 0, 1))
     for (const side of [-1, 1]) {
       const key = 'exit.thorns.' + (side < 0 ? 'left' : 'right') + '.'
@@ -179,7 +115,8 @@ export class Renderer {
       this.line(exit.x - 0.23, y, 0.23, -0.22, 0.105, '#fff7b1')
       this.line(exit.x + 0.23, y, -0.23, -0.22, 0.105, '#fff7b1')
     }
-    for (const a of g.actors) this.drawActor(g, a, t, dt)
+    for (const a of g.actors) if (!a.hop) this.drawActor(g, a, t, dt)
+    for (const a of g.chasers) if (a.hop) this.drawActor(g, a, t, dt)
     for (const p of this.particles) {
       if (p.life <= 0) continue
       p.life -= dt
@@ -304,15 +241,19 @@ export class Renderer {
       const across = Math.abs(Math.cos(v.angle)) > 0.69
       c.translate(across ? offset : 0, across ? 0 : offset)
     }
-    this.oval(v.x, v.y + 0.08, 0.42, 0.38, '#372a3940')
+    v.lift = (v.lift || 0) + (elevation(a, g.tick) - (v.lift || 0)) * lerp
+    const height = a.hop ? v.lift : 0
+    const prep = a.hop && a.state === 'prepare' ? Math.sin((g.tick - a.hop.start) * 0.72) * 0.035 : 0
+    this.oval(v.x, v.y + 0.08, 0.42 - height * 0.13, 0.38 - height * 0.2, height ? '#34233066' : '#372a3940')
     if (isPlayer) {
       this.oval(v.x, v.y, 0.454, 0.454, '#fffbdc')
       this.oval(v.x, v.y, 0.421, 0.421, colors[i])
     }
     c.save()
-    c.translate(v.x, v.y)
+    c.translate(v.x, v.y - height * 0.32 + prep)
+    if (a.hop) c.scale(1 + height * 0.32, 1 + height * 0.32)
     c.rotate(v.angle)
-    const swing = Math.sin(v.gait)
+    const swing = a.hop ? 0 : Math.sin(v.gait)
     for (const side of [-1, 1]) {
       if (bug(a.kind)) {
         for (let j = -1; j <= 1; j++) {
@@ -336,6 +277,13 @@ export class Renderer {
     const hop = ['crow', 'raven'].includes(a.kind) ? Math.abs(swing) * 0.075 : 0
     draw(key, 0, -hop, isPlayer ? 0.98 + Math.sin(t * 3) * 0.008 : 1.04 + hop)
     c.restore()
+    if (a.alertUntil > g.tick || a.state === 'prepare') {
+      const x = v.x + 0.28,
+        y = Math.max(-0.4, v.y - 0.81)
+      this.oval(x, y + 0.13, 0.14, 0.245, '#553236')
+      this.line(x, y, 0, 0.14, 0.083, '#fff195')
+      this.oval(x, y + 0.267, 0.047, 0.047, '#fff195')
+    }
     if (a.immune || a.god)
       for (let j = 0; j < 4; j++) {
         const r = t * 5 + (j * pi) / 2

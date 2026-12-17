@@ -44,6 +44,21 @@ let remote = new RemoteInput(),
   lastSent = 0
 const maxLevel = () => (debug || UNLOCK_ALL ? 30 : data.unlocked)
 const guest = () => room && !room.host
+// Opt in on a particular device with ?perf=1. No timers or extra DOM in normal play.
+const meter =
+  new URLSearchParams(location.search).get('perf') === '1' ? document.createElement('output') : null
+if (meter) {
+  meter.style.cssText =
+    'position:fixed;top:4px;left:4px;padding:6px;background:#163e32df;color:white;font:13px monospace;pointer-events:none'
+  $('#garden').append(meter)
+}
+let frames = 0,
+  elapsed = 0,
+  simTime = 0,
+  drawTime = 0,
+  ticks = 0,
+  lastUI = -1,
+  lastMethod = ''
 const controls = new Controls((code) => {
   if (code === 'Escape') {
     if (ui.name === 'play') pause()
@@ -54,7 +69,12 @@ const controls = new Controls((code) => {
   if (code === 'Space' && debug && game && !room && !paused) game.godMode()
 })
 function home() {
-  if (room && (game || room.connected) && !confirm('Leave this online garden? The other gardener will be disconnected.')) return
+  if (
+    room &&
+    (game || room.connected) &&
+    !confirm('Leave this online garden? The other gardener will be disconnected.')
+  )
+    return
   room?.close()
   room = null
   game = null
@@ -69,6 +89,8 @@ function panel(name, title, content, icon, wide = false) {
 }
 function launch() {
   paused = false
+  frames = elapsed = simTime = drawTime = ticks = 0
+  lastUI = -1
   controls.enabled = true
   controls.keys.clear()
   ui.board(game, room, data.master)
@@ -396,12 +418,15 @@ document.addEventListener('input', ({ target: el }) => {
   }
 })
 document.addEventListener('visibilitychange', () => {
+  prev = performance.now()
   if (document.hidden && !room && game && !paused) pause()
 })
 let prev = performance.now(),
   acc = 0
 function frame(now) {
-  const dt = Math.max(0, Math.min(0.15, (now - prev) / 1000))
+  // Catch up transient slow frames at the original 30 Hz, without replaying
+  // minutes of elapsed time after the device wakes from sleep.
+  const dt = Math.max(0, Math.min(1, (now - prev) / 1000))
   prev = now
   if (game && !paused && !game.finished && ui.name === 'play') {
     const axes = controls.read(!!room)
@@ -418,7 +443,12 @@ function frame(now) {
       while (acc >= 1 / HZ && !game.finished) {
         acc -= 1 / HZ
         if (room) axes[1] = now - lastRemote < 1000 ? remote.axes : [0, 0]
+        const before = meter && performance.now()
         game.step(axes)
+        if (meter) {
+          simTime += performance.now() - before
+          ticks++
+        }
         present(game.events)
         if (room) {
           const important = game.events.filter((e) => e[0] !== 'step')
@@ -427,8 +457,29 @@ function frame(now) {
         }
       }
     }
+    const start = meter && performance.now()
     render.render(game, dt, controls.method)
-    ui.update(game, room, controls.method, debug && !room)
+    if (meter) {
+      drawTime += performance.now() - start
+      frames++
+      elapsed += dt
+      if (elapsed >= 1) {
+        meter.textContent =
+          (frames / elapsed).toFixed(1) +
+          ' FPS · ' +
+          ((1000 * elapsed) / frames).toFixed(1) +
+          ' ms/frame · draw ' +
+          (drawTime / frames).toFixed(2) +
+          ' ms' +
+          (ticks ? ' · sim ' + (simTime / ticks).toFixed(2) + ' ms/tick' : ' · guest')
+        frames = elapsed = simTime = drawTime = ticks = 0
+      }
+    }
+    if (game.tick !== lastUI || lastMethod !== controls.method) {
+      ui.update(game, room, controls.method, debug && !room)
+      lastUI = game.tick
+      lastMethod = controls.method
+    }
     if (game.finished) finish()
   } else acc = 0
   requestAnimationFrame(frame)

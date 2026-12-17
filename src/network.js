@@ -42,6 +42,7 @@ export function snapshot(g, roundId, paused) {
     type: 'state',
     roundId,
     n: m.n,
+    seed: m.seed,
     t: g.tick,
     paused,
     bits,
@@ -51,6 +52,14 @@ export function snapshot(g, roundId, paused) {
     winner: g.winner,
     open: m.open,
     actors: g.actors.map((a, i) => fields.slice(0, i < 2 ? fields.length : 10).map((k) => round(a[k]))),
+    // Paths, visibility and random decisions stay on the host. The client
+    // only needs the current pose and the tick at which a crossing started.
+    behavior: g.chasers.map((a) => [
+      a.state || 'walking',
+      round(a.speed ?? 0),
+      a.alertUntil || 0,
+      ...(a.hop ? [a.hop.from, a.hop.hedge, a.hop.to, a.hop.start] : []),
+    ]),
     log: m.log,
     water: m.water,
     bramble: m.bramble,
@@ -75,6 +84,15 @@ export class Replica {
       !Array.isArray(s.bits) ||
       !s.bits.every(Number.isInteger) ||
       !Array.isArray(s.actors) ||
+      !Array.isArray(s.behavior) ||
+      s.behavior.length !== s.actors.length - 2 ||
+      !s.behavior.every(
+        (v) =>
+          Array.isArray(v) &&
+          (v.length === 3 || v.length === 7) &&
+          typeof v[0] === 'string' &&
+          v.slice(1).every(Number.isFinite),
+      ) ||
       s.actors.length < 2 ||
       s.actors.length > 5 ||
       !s.actors.every(
@@ -89,7 +107,7 @@ export class Replica {
     }
     const g = this.game,
       m = g.map
-    if (s.actors.length !== g.actors.length) return false
+    if (s.actors.length !== g.actors.length || s.seed !== m.seed) return false
     Object.assign(g, { tick: s.t, bloom: s.b, wins: s.wins, winner: s.winner, finished: s.done, grown: 0 })
     Object.assign(m, { log: s.log, water: s.water, bramble: s.bramble, scent: s.scent, open: s.open })
     g.paths.forEach((id, k) => {
@@ -101,6 +119,14 @@ export class Replica {
       }
     })
     s.actors.forEach((aa, i) => aa.forEach((value, j) => (g.actors[i][fields[j]] = value)))
+    s.behavior.forEach(([state, speed, alertUntil, from, hedge, to, start], i) => {
+      Object.assign(g.chasers[i], {
+        state,
+        speed,
+        alertUntil,
+        hop: from == null ? null : { from, hedge, to, start },
+      })
+    })
     return true
   }
 }

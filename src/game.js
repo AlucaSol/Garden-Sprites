@@ -2,6 +2,7 @@ import { HZ, SCORE, BLOOM, FLOW, TUNNEL } from './config.js'
 import { generate, random } from './levels.js'
 import { at, distance, adjacent } from './grid.js'
 import { actor, active, move, chase, commitLog, blocked } from './motion.js'
+import { grounded } from './raven.js'
 
 export class Game {
   constructor(level = 1, count = 1, wins = [0, 0]) {
@@ -11,6 +12,7 @@ export class Game {
     this.wins = wins.slice()
     this.events = []
     this.paths = m.cells.filter((c) => c.required).map((c) => c.i)
+    this.patrolPaths = this.paths.filter((i) => !m.cells[i].zone && m.water?.gate !== i)
     this.players = Array.from({ length: count }, (_, i) => {
       const home = { x: m.cells[m.start].x + (count === 1 ? 0 : i ? 0.2 : -0.2), y: m.h - 1 }
       return {
@@ -212,15 +214,15 @@ export class Game {
     for (const a of this.chasers) {
       if (!active(a)) continue
       chase(this, a)
-      if (!active(a)) continue
+      if (!active(a) || !grounded(a, this.tick)) continue
       let alert = false
       for (const p of this.players) {
-        if (!active(p) || p.god || at(m, p).safe) continue
+        if (!active(p) || p.god || at(m, p).safe || at(m, p).zone !== at(m, a).zone) continue
         const d = distance(a, p)
         if (d < 2) alert = true
         if (d < 0.56) this.catchPlayer(p)
       }
-      if (!a.alert && alert) this.emit('alert', a)
+      if (a.kind !== 'caterpillar' && !a.alert && alert) this.emit('alert', a)
       a.alert = alert
     }
     if (this.players.every((p) => p.escaped)) this.finish()

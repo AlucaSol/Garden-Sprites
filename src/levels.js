@@ -1,5 +1,6 @@
 import { progression } from './config.js'
 import { adjacent, distance, flood, route, neighbors } from './grid.js'
+import { refine, validateFairness } from './fairness.js'
 
 export function random(seed) {
   return () => (seed = (Math.imul(1664525, seed) + 1013904223) >>> 0) / 4294967296
@@ -20,13 +21,31 @@ function build(n, seed) {
     grown: false,
     channelConnected: false,
     safe: false,
+    zone: 0,
+    passage: false,
     exit: false,
     object: null,
     reserved: false,
   }))
   const start = (h - 1) * w + 1,
     end = w - 2
-  const m = { n, seed, w, h, spec, cells, start, end, open: false, revision: 0, spawns: [] }
+  const m = {
+    n,
+    seed,
+    w,
+    h,
+    spec,
+    cells,
+    start,
+    end,
+    open: false,
+    revision: 0,
+    spawns: [],
+    zones: [],
+    passages: [],
+    curtains: [],
+  }
+  for (const c of cells) c.edges = adjacent(m, c.i)
   const carve = (i) => Object.assign(cells[i], { wall: false, walkable: true, required: true })
   if (n === 1) {
     let i = start
@@ -133,6 +152,7 @@ function build(n, seed) {
     if (!a) return
     m.spawns.push({ kind, id: a.i })
   }
+  if (n > 1 && !refine(m, rand)) return
   m.total = cells.filter((c) => c.required).length
   return m
 }
@@ -201,12 +221,12 @@ export function validate(m) {
     // A single directed edge is reversible via an alternate path iff its head can reach its tail.
     if (bramble && !route(board, bramble.to, bramble.from).length) return false
   }
-  return true
+  return m.n === 1 || validateFairness(m)
 }
-export function generate(n) {
+export function generate(n, seed = 31063 * n) {
   if (!Number.isInteger(n) || n < 1 || n > 30) throw new RangeError('Choose a level from 1 to 30')
   for (let k = 0; k < 500; k++) {
-    const m = build(n, 31063 * n + k)
+    const m = build(n, seed + k)
     if (validate(m)) return m
   }
   throw new Error('No valid maze for level ' + n)

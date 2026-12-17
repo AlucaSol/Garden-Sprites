@@ -56,6 +56,15 @@ export function howTo() {
       'chaser.beetle.body',
       'Dodge pests or lose 100 points. You’ll return to the thorn shelter with two seconds of protection.',
     ],
+    [
+      'safe.thorns.closed',
+      'White-flowered hedges let gardeners through. Look for shortcuts and sheltered paths.',
+    ],
+    [
+      'chaser.caterpillar.body',
+      'Beetles track you. Caterpillars sprint on sight. Turn a corner to shake them.',
+    ],
+    ['chaser.raven.body', 'A raven pauses before hopping a hedge. It can land inside a shelter.'],
     ['interactive.log', 'Push one end of a log to turn it. A gardener or pest can block the turn.'],
     [
       'interactive.water.plugged',

@@ -24,6 +24,8 @@ Press a controller button to let the browser detect it. Move diagonally by combi
 
 - Each new tile earns 10 points, or 5 each on simultaneous contact. Catches cost 100. The gardener returns after one second with two seconds of immunity.
 - Push near a log end to swing it. A gardener or pest in the destination can stop it. Pass through brambles with the arrow, enter either stump to tunnel, or brush a scent blossom to lure pests. First use of each feature earns 25 points.
+- A white-flowered thorn curtain is a two-way gardener shortcut or the door to a shelter. A shelter can have two or three ways out. Dirt inside still needs grass.
+- Beetles follow the shortest walking route. Caterpillars sprint on sight. Break their view and slip away from the last spot they saw. A raven that stops and turns toward a hedge may hop into a shelter. Its landing gives you a brief head start.
 - Walk near a plugged spring for 75 points. Water advances to a flower gate or stepping stones. Finish all dirt and water objectives and wait for the exit to part.
 - Leaving earns 100 points, plus 25 for first out in a pair. A catch-free finish earns another 200. Draws give no round win.
 
@@ -35,7 +37,7 @@ Press a controller button to let the browser detect it. Move diagonally by combi
 2. The other gardener chooses **Join Room**, enters the code and selects **Connect**.
 3. Both choose **Ready**. The host controls Gardener 1, the guest controls Gardener 2. Either can request a pause. The host resumes, restarts and advances levels.
 
-Online mode loads [PeerJS 1.5.5](https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js) on demand. PeerJS's public cloud handles signalling. A reliable WebRTC data connection carries input, events and snapshots. The host runs the 30 Hz simulation and sends snapshots every other tick and on important events. The guest interpolates movement. Only sequenced, bounded movement input and room controls are accepted from the guest.
+Online mode loads [PeerJS 1.5.5](https://cdn.jsdelivr.net/npm/peerjs@1.5.5/dist/peerjs.min.js) on demand. PeerJS's public cloud handles signalling. A reliable WebRTC data connection carries input, events and snapshots. The host runs the 30 Hz simulation and sends snapshots every other tick and on important events. Both peers generate the same layout from the numbered level. Snapshots carry its seed, a coverage bitset, actor poses, behaviour, speed and any timed raven crossing. Only the host runs the AI. The guest interpolates movement. Refresh both browsers after deploying an update. Only sequenced, bounded movement input and room controls are accepted from the guest.
 
 Keep the host page open and visible. Hidden tabs may be throttled. A lost connection pauses the game once detected. Use **Retry** on the host and reconnect the guest using the original code. No host migration is available. Internet access to the CDN and signalling service is required. Restrictive NAT or firewall configurations can prevent direct WebRTC connections without a custom TURN relay. No custom relay is configured.
 
@@ -45,13 +47,22 @@ Keep the host page open and visible. Hidden tabs may be throttled. A lost connec
 | --- | --- |
 | `index.html`, `style.css`, `src/main.js`, `src/ui.js` | Canvas, menus, fixed-step loop, sidebar, settings and results |
 | `src/config.js` | Edit `SCORE`, `SPEED`, `GAIT`, timers and `progression(n)` for enemy counts, speeds, decision delays and mistakes |
-| `src/levels.js`, `src/grid.js` | Handcrafted tutorial, seeded generation, validation, directed graph and BFS |
-| `src/game.js`, `src/motion.js` | Simulation, scoring, triggers, movement, collision, AI and atomic log turns |
+| `src/levels.js`, `src/grid.js`, `src/fairness.js` | Handcrafted tutorial, seeded generation, validation, directed graph and BFS |
+| `src/game.js`, `src/motion.js` | Simulation, scoring, triggers, movement, collision and atomic log turns |
+| `src/ai.js`, `src/raven.js` | Target selection, sight, search memory, hop timing and safe returns |
 | `src/input.js`, `src/network.js` | Keyboard and gamepads, room lifecycle, input validation and replication |
-| `src/assets.js`, `src/render.js`, `src/sound.js` | Registry, world drawing, pooled effects and original Web Audio synthesis |
+| `src/assets.js`, `src/render.js`, `src/landscape.js`, `src/sound.js` | Registry, world drawing, pooled effects and original Web Audio synthesis |
 | `art/`, `assets/` | SVG authoring scripts and ready-to-serve default and override packs |
 
-Levels 2–30 use deterministic depth-first carving, extra loops, a protected boundary start and a distant exit. Each numbered seed retries deterministically until the geometry passes validation. Both resting log orientations must work solo. Validation also checks the directed bramble return path, pre-flow access to the spring, paired dead-end stumps, spawn positions, occupancy and the first junction. Chasers cannot enter either sanctuary.
+Levels 2–30 use deterministic depth-first carving, extra loops, a protected boundary start and a distant exit. Each numbered seed retries deterministically until the geometry passes validation. Both resting log orientations must work solo. Validation also checks the directed bramble return path, pre-flow access to the spring, paired dead-end stumps, spawn positions, occupancy and the first junction. The exact spawn and exit cells stay protected.
+
+### Tuning and performance
+
+- In `src/config.js`, `FAIRNESS` controls branch lengths, shortcut spacing and detours, the hedge budget and shelter sizes, probabilities and exit counts. Each branch is traced along legal moves to a fork or escape. An overlong branch can be trimmed, connected with a new dirt path or given a two-way gardener-only hedge. The default limit is five cells, roughly 1.1 seconds at full speed.
+- `src/fairness.js` checks the reachable exterior from an enemy spawn with the actual curtain edges blocked. Every unprotected corridor must remain connected and every protected interior must be excluded. It checks both log orientations and water states. A gardener-only crossing reuses `safe.thorns.closed`. No override keys changed.
+- `ENEMIES` in `src/config.js` sets speed multipliers, sight, memory, and the raven's hop probability, cooldown and phase lengths in 30 Hz ticks. `progression(n)` still controls the underlying difficulty curve. The raven checks its return route before hopping into a shelter. It starts seeking a way out after three seconds, even if its usual ten-second cooldown is running.
+- The renderer rasterises sprites on demand and stores static terrain on an offscreen canvas. Changed paths are painted as growth completes. Resizing, loading another maze, changing topology or reloading the asset pack refreshes the cache. The display buffer is capped at 4 million pixels and 2× device scale.
+- Open [the performance view](http://127.0.0.1:8080/?perf=1) or append `?perf=1` to a hosted URL to see FPS, frame time, draw time and host or local simulation cost. Omit the query parameter for ordinary play.
 
 To add a feature, assign it to a level in `progression`, reserve its cells in `build` and extend `validate`. Update `canCross` and `blocked` together for barriers. Process proximity and credit in `Game.mechanisms`, increment the map revision on committed topology changes, and include mutable state in `snapshot` and `Replica.accept`. Add art keys, draw in `Renderer.pieces` and test the solo route and transitions. Use at most two feature families per map.
 
@@ -107,6 +118,4 @@ ui.solo     ui.duo
 
 ## Verify
 
-With Node.js 22.12 or newer, run `node --test` from the root. There is no install step. The tests cover generation, simulated solo traversal without enemies, gameplay rules, live-chaser stress, replication and asset files. Browser checks are separate. To repeat online verification, use two visible windows, host and join, complete the tutorial, pause from the guest, resume on the host, then reload the guest and reconnect. Check the tally and restored paths on both screens.
-#   G a r d e n - S p r i t e s  
- 
+With Node.js 22.12 or newer, run `node --test` from the root. Run `node tools/audit.mjs` for a separate reproducible sweep of 580 maze seeds, including the 29 numbered procedural levels. Pass another count as the first argument to vary the sample size. There is no install step. The tests cover generation, simulated solo traversal without enemies, gameplay rules, live-chaser stress, replication and asset files. Browser checks are separate. To repeat online verification, use two visible windows, host and join, complete the tutorial, pause from the guest, resume on the host, then reload the guest and reconnect. Check the tally and restored paths on both screens.
