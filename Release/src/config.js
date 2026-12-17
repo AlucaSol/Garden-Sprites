@@ -1,0 +1,160 @@
+// Development only. The menu switch enables the same shortcut for one session.
+export const UNLOCK_ALL = false
+export const HZ = 30
+export const SPEED = 4.65
+export const RADIUS = 0.28
+// Simulation ticks, grid cells and speed relative to the existing level curve.
+export const ENEMIES = {
+  beetle: { role: 'pursuer', speed: 1, switchAdvantage: 2 },
+  caterpillar: {
+    role: 'scout',
+    speed: 0.86,
+    chaseMultiplier: 1.6,//1.4
+    sight: 7,
+    viewDegrees: 155,
+    senseTicks: 3,
+    memoryTicks: 4 * HZ,
+    boostTicks: 2 * HZ,
+    searchTicks: 1.5 * HZ,
+    alertTicks: 18,
+  },
+  cat: { role: 'predict', speed: 1.1, predictChance: 0.6 },
+  crow: { role: 'patrol', speed: 1, cycle: 270, patrolTicks: 95 },
+  raven: {
+    role: 'raven',
+    speed: 1,
+    leaderTicks: 150,
+    cycle: 210,
+    firstHop: 3 * HZ,
+    cooldown: 10 * HZ,
+    hopChance: 0.6,//0.17
+    prepare: 18,
+    ascent: 9,
+    perch: 5,
+    descent: 9,
+    landingGrace: 5,
+    investigate: 3 * HZ,
+    minDetour: 6,
+  },
+}
+// Distances count traversed grid edges. Five cells take about 1.1 seconds to
+// retrace, enough for the fastest normal chaser to advance about three cells.
+export const FAIRNESS = {
+  maxDeadEnd: 5,
+  reviewFrom: 4,
+  preferredSpacing: 4,
+  maxUnprotectedRetreat: 5,
+  maxExtraHedges: 5,
+  maxHedgeFraction: 0.085,
+  maxZoneSize: 6,
+  minExits: 2,
+  preferredExits: 3,
+  expandedStartChance: 0.48,
+  additionalZoneChance: 0.38,
+  maxZones: 2,
+  shortcutChance: 0.45,
+  minDetour: 8,
+  maxRepairs: 10,
+}
+export const TURN = 14,
+  FLOW = 7,
+  BLOOM = 51,
+  TUNNEL = 14
+export const SCORE = {
+  cell: 10,
+  shared: 5,
+  water: 75,
+  mechanic: 25,
+  exit: 100,
+  first: 25,
+  clean: 200,
+  catch: -100,
+}
+export const GAIT = {
+  colors: ['#ab3a23', '#34369a'],
+  paw: '#442b39',
+  leg: '#381c39',
+  spacing: 0.18,
+  width: 0.091,
+  length: 0.132,
+  stride: 0.29,
+  step: 6.4,
+  legWidth: 0.045,
+  reach: 0.45,
+}
+export const LEVEL_NAMES = [
+  'First Steps',
+  'Daisy Lane',
+  'Buttercup Bend',
+  'Timber Turn',
+  'Logwood Loop',
+  'Orchard Walk',
+  'Wellspring',
+  'Lily Crossing',
+  'Rosewater',
+  'Pebble Pond',
+  'Briar Lane',
+  'Wild Arrows',
+  'Thorn Run',
+  'Hollow Oak',
+  'Root Trails',
+  'Hidden Grove',
+  'Sweet Pea',
+  'Pollen Drift',
+  'Lavender Hill',
+  'Mill Stream',
+  'Waterwheel',
+  'Driftwood',
+  'Briar Brook',
+  'Willow Lake',
+  'Old Timber',
+  'Twisted Roots',
+  'Lotus Mist',
+  'Blackberry Way',
+  'Honeywood',
+  'The Royal Garden',
+]
+export function progression(n) {
+  const families =
+    n < 4
+      ? []
+      : n < 7
+        ? ['log']
+        : n < 11
+          ? ['water']
+          : n < 14
+            ? ['bramble']
+            : n < 17
+              ? ['stump']
+              : n < 20
+                ? ['scent']
+                : n < 23
+                  ? ['log', 'water']
+                  : n < 25
+                    ? ['water', 'bramble']
+                    : n < 27
+                      ? ['log', 'stump']
+                      : n === 27
+                        ? ['water', 'scent']
+                        : n === 28
+                          ? ['log', 'bramble']
+                          : n === 29
+                            ? ['stump', 'scent']
+                            : ['log', 'water']
+  const width = n === 1 ? 13 : n < 4 ? 13 : n < 11 ? 15 : n < 20 ? 17 : n < 28 ? 19 : 21
+  const count = n === 1 ? 0 : n < 10 ? 1 : n < 23 ? 2 : 3
+  const types = ['beetle', 'caterpillar', 'cat', 'crow', 'raven']
+  const enemies =
+    n === 30
+      ? ['raven', 'cat', 'beetle']
+      : Array.from({ length: count }, (_, i) => types[(n - 2 + i * 2) % 5])
+  return {
+    width,
+    height: n === 1 ? 9 : n < 4 ? 9 : n < 11 ? 11 : n < 20 ? 11 : 13,
+    families,
+    enemies,
+    speed: 1.47 + n * 0.049,
+    delay: Math.round((30 - n) / 8),
+    error: 0.31 - 0.009 * n,
+  }
+}

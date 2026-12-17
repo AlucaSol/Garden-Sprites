@@ -27,7 +27,7 @@ export const ENEMIES = {
     cycle: 210,
     firstHop: 3 * HZ,
     cooldown: 10 * HZ,
-    hopChance: 0.25,//0.17
+    hopChance: 0.6,//0.17
     prepare: 18,
     ascent: 9,
     perch: 5,

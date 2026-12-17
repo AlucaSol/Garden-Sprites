@@ -1,6 +1,8 @@
 import { adjacent, active } from './grid.js'
+import { BLUE, PINK } from './gardeners.js'
 
 const flowers = ['decor.flower.yellow', 'decor.flower.blue', 'decor.flower.pink']
+const playerFlowers = { [PINK]: 'decor.flower.pink', [BLUE]: 'decor.flower.blue' }
 const GROW_TICKS = 8
 
 // The backing canvas is never attached to the DOM. It uses the world's exact
@@ -25,7 +27,8 @@ export class Landscape {
     this.assetRevision = this.assets.revision
     this.decor = []
     this.walls = []
-    this.grown = []
+    this.blooms = []
+    this.sharedReady = false
     this.pending = []
     this.terrain = new Uint8Array(m.cells.length)
     const cols = Math.ceil(this.canvas.width / u / 2),
@@ -75,10 +78,32 @@ export class Landscape {
     draw(key, x + angle, y - 0.025, 1.075, 1.11, angle)
     if (i % 11 === 4 || i % 17 === 5) draw(flowers[i % 3], x + 0.16, y - 0.12, 0.43, 0.43, angle * 4)
   }
-  grow(cell) {
+  // Both gardeners earned half credit. Cache one split bloom using the
+  // current asset pack so each shared flower still takes one draw per frame.
+  prepareSharedFlower() {
+    const canvas = (this.sharedFlower ??= document.createElement('canvas'))
+    canvas.width = canvas.height = 200
+    const c = canvas.getContext('2d')
+    c.setTransform(200, 0, 0, 200, 100, 100)
+    for (const colour of [PINK, BLUE]) {
+      c.save()
+      c.beginPath()
+      c.rect(colour === PINK ? -0.5 : 0, -0.5, 0.5, 1)
+      c.clip()
+      this.assets.draw(c, playerFlowers[colour], 0, 0, 0.32)
+      c.restore()
+    }
+    this.sharedReady = true
+  }
+  grow(cell, paired) {
     const { ctx: c, map: m } = this
     this.terrain[cell.i] = 2
-    this.grown.push(cell)
+    if (cell.i % 3 === 1) {
+      const shared = paired && cell.growers === (PINK | BLUE)
+      if (shared && !this.sharedReady) this.prepareSharedFlower()
+      const key = shared ? null : paired ? playerFlowers[cell.growers] : flowers[(cell.i % 5) % 3]
+      this.blooms.push({ cell, key })
+    }
     // Preserve overhanging leaves and shadows at the newly painted edges.
     c.save()
     c.beginPath()
@@ -133,7 +158,7 @@ export class Landscape {
     // After a resize or asset reload the scan is in cell order, not age order.
     for (let i = this.pending.length - 1; i >= 0; i--) {
       if (g.tick - this.pending[i].since < GROW_TICKS) continue
-      this.grow(this.pending[i])
+      this.grow(this.pending[i], g.players.length === 2)
       this.pending.splice(i, 1)
     }
     c.save()
@@ -154,16 +179,19 @@ export class Landscape {
         if (active(a) && (cell.x - a.x) ** 2 + (cell.y - a.y) ** 2 < 1.07 ** 2) return true
       return false
     }
-    for (const cell of this.grown)
-      if (cell.i % 3 === 1)
-        draw(
-          flowers[(cell.i % 5) % 3],
-          cell.x + 0.28,
-          cell.y - 0.25,
-          0.32,
-          0.32,
-          near(cell) ? 0.35 : Math.sin(t + cell.i) * 0.085,
-        )
+    for (const { cell, key } of this.blooms) {
+      const x = cell.x + 0.28,
+        y = cell.y - 0.25
+      const angle = near(cell) ? 0.35 : Math.sin(t + cell.i) * 0.085
+      if (key) draw(key, x, y, 0.32, 0.32, angle)
+      else {
+        c.save()
+        c.translate(x, y)
+        c.rotate(angle)
+        c.drawImage(this.sharedFlower, -0.5, -0.5, 1, 1)
+        c.restore()
+      }
+    }
     for (const cell of this.walls) if (near(cell)) this.hedge(draw, cell, Math.sin(t * 21 + cell.i) * 0.027)
   }
 }

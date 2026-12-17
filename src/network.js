@@ -36,8 +36,9 @@ const round = (n) => (typeof n === 'number' ? Math.round(n * 1000) / 1000 : n)
 // self-contained. The guest never sends a world, scores, or a position.
 export function snapshot(g, roundId, paused) {
   const m = g.map
-  const bits = []
-  g.paths.forEach((id, k) => (bits[k >> 5] = (bits[k >> 5] || 0) | (Number(m.cells[id].grown) << (k & 31))))
+  // Two bits per path encode untouched, pink, blue or shared in the coverage bitset.
+  const bits = new Array(Math.ceil(g.paths.length / 16)).fill(0)
+  g.paths.forEach((id, k) => (bits[k >> 4] |= m.cells[id].growers << (2 * (k & 15))))
   return {
     type: 'state',
     roundId,
@@ -110,8 +111,13 @@ export class Replica {
     }
     const g = this.game,
       m = g.map
-    if (s.actors.length !== g.actors.length || s.seed !== m.seed) return false
-    Object.assign(g, { tick: s.t, bloom: s.b, wins: s.wins, winner: s.winner, finished: s.done, grown: 0 })
+    if (
+      s.actors.length !== g.actors.length ||
+      s.seed !== m.seed ||
+      s.bits.length !== Math.ceil(g.paths.length / 16)
+    )
+      return false
+    Object.assign(g, { tick: s.t, bloom: s.b, wins: s.wins, winner: s.winner, finished: s.done })
     if (m.water) {
       if (!Array.isArray(s.water) || s.water.length !== 4 || !s.water.every(Number.isSafeInteger))
         return false
@@ -128,11 +134,8 @@ export class Replica {
     Object.assign(m, { log: s.log, revision: s.revision, bramble: s.bramble, scent: s.scent, open: s.open })
     g.paths.forEach((id, k) => {
       const c = m.cells[id]
-      if (s.bits[k >> 5] & (1 << (k & 31))) {
-        if (!c.grown) c.since = s.t
-        c.grown = c.channelConnected = true
-        g.grown++
-      }
+      const growers = (s.bits[k >> 4] >>> (2 * (k & 15))) & 3
+      if (growers && !c.grown) g.grow(c, growers)
     })
     s.actors.forEach((aa, i) => aa.forEach((value, j) => (g.actors[i][fields[j]] = value)))
     s.behavior.forEach(([state, speed, alertUntil, from, hedge, to, start], i) => {

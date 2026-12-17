@@ -5,7 +5,6 @@ import { bug, clamp, distance } from './grid.js'
 import { active } from './motion.js'
 const pi = Math.PI
 const ease = (x) => x * x * (3 - 2 * x)
-const colors = ['#ff6949', '#579eff']
 export class Renderer {
   constructor(canvas, assets) {
     this.canvas = canvas
@@ -260,7 +259,7 @@ export class Renderer {
     this.oval(v.x, v.y + 0.08, 0.42 - height * 0.13, 0.38 - height * 0.2, height ? '#34233066' : '#372a3940')
     if (isPlayer) {
       this.oval(v.x, v.y, 0.454, 0.454, '#fffbdc')
-      this.oval(v.x, v.y, 0.421, 0.421, colors[i])
+      this.oval(v.x, v.y, 0.421, 0.421, a.gardener.ring)
     }
     c.save()
     c.translate(v.x, v.y - height * 0.32 + prep)
@@ -284,9 +283,7 @@ export class Renderer {
         )
       }
     }
-    const key = isPlayer
-      ? 'character.gardener.' + (i ? 'two' : 'one') + '.body'
-      : 'chaser.' + a.kind + '.body'
+    const key = isPlayer ? a.gardener.body : 'chaser.' + a.kind + '.body'
     const hop = ['crow', 'raven'].includes(a.kind) ? Math.abs(swing) * 0.075 : 0
     draw(key, 0, -hop, isPlayer ? 0.98 + Math.sin(t * 3) * 0.008 : 1.04 + hop)
     c.restore()

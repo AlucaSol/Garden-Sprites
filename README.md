@@ -23,6 +23,7 @@ To publish, upload **index.html**, **style.css**, **src/** and **assets/** toget
 Press a controller button to let the browser detect it. Move diagonally by combining directions. **Esc** or **Menu** pauses. Use **Settings** to mix master, music and effects. Progress, selected level, best scores, fastest times and volumes use this site's localStorage key `garden.sprites.1`.
 
 - Each new tile earns 10 points, or 5 each on simultaneous contact. Catches cost 100. The gardener returns after one second with two seconds of immunity.
+- In pairs, path flowers match the gardener who earned the points. A half-pink, half-blue flower marks shared credit. Crossing a watered patch leaves its colours and scores unchanged.
 - Push near a log end to swing it. A gardener or pest in the destination can stop it. Pass through brambles with the arrow, enter either stump to tunnel, or brush a scent blossom to lure pests. First use of each feature earns 25 points.
 - A white-flowered thorn curtain is a two-way gardener shortcut or the door to a shelter. A shelter can have two or three ways out. Dirt inside still needs grass.
 - Beetles follow the shortest walking route. Caterpillars sprint on sight. Break their view and slip away from the last spot they saw. A raven that stops and turns toward a hedge may hop into a shelter. Its landing gives you a brief head start.

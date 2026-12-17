@@ -1,0 +1,304 @@
+import { GAIT, TURN, BLOOM, FLOW, HZ, TUNNEL } from './config.js'
+import { Landscape } from './landscape.js'
+import { elevation } from './raven.js'
+import { bug, clamp, distance } from './grid.js'
+import { active } from './motion.js'
+const pi = Math.PI
+const ease = (x) => x * x * (3 - 2 * x)
+export class Renderer {
+  constructor(canvas, assets) {
+    this.canvas = canvas
+    this.landscape = new Landscape(assets)
+    this.ctx = canvas.getContext('2d', { alpha: false })
+    this.paint = assets.draw.bind(assets, this.ctx)
+    this.particles = Array.from({ length: 192 }, () => ({ life: 0 }))
+    this.cursor = 0
+    this.views = new WeakMap()
+  }
+  resize(m) {
+    const el = this.canvas,
+      ratio = Math.min(2, devicePixelRatio, Math.sqrt(4_000_000 / (el.clientWidth * el.clientHeight)))
+    const w = Math.round(el.clientWidth * ratio),
+      h = Math.round(el.clientHeight * ratio)
+    if (el.width !== w || el.height !== h) {
+      el.width = w
+      el.height = h
+    }
+    this.unit = Math.min(w / (m.w + 0.8), h / (m.h + 0.8))
+    const u = this.unit
+    this.landscape.assets.tilePixels = u
+    this.ctx.setTransform(u, 0, 0, u, (w - (m.w - 1) * u) / 2, (h - (m.h - 1) * u) / 2)
+  }
+  oval(x, y, w, h, color, angle = 0) {
+    const c = this.ctx
+    c.fillStyle = color
+    c.beginPath()
+    c.ellipse(x, y, w, h, angle, 0, pi * 2)
+    c.fill()
+  }
+  line(x, y, dx, dy, w, color) {
+    const c = this.ctx
+    c.beginPath()
+    c.moveTo(x, y)
+    c.lineTo(x + dx, y + dy)
+    c.lineCap = 'round'
+    c.lineWidth = w
+    c.strokeStyle = color
+    c.stroke()
+  }
+  burst([type, x, y]) {
+    const n = {
+      catch: 24,
+      bloom: 46,
+      growth: 5,
+      gutter: 4,
+      respawn: 12,
+      water: 10,
+      scent: 23,
+      shake: 8,
+      flower: 6,
+      tunnel: 10,
+    }[type]
+    for (let i = 0; i < n; i++) {
+      const p = this.particles[this.cursor++ % this.particles.length]
+      p.x = x
+      p.y = y
+      p.a = 2 * pi * Math.random()
+      p.life = p.max = (0.48 + Math.random() * 0.4) * (type === 'bloom' ? 2 : 1)
+      p.speed = (0.45 + Math.random()) * (n > 20 ? 1.3 : 0.65)
+      p.key =
+        type === 'bloom' || type === 'flower'
+          ? 'effect.exit_bloom'
+          : type === 'growth'
+            ? 'effect.grass_growth'
+            : 'effect.leaf_burst'
+      p.tint =
+        type === 'gutter' ? '#ffdc94' : type === 'water' ? '#98f7ff' : type === 'scent' ? '#ffe668' : null
+    }
+  }
+  render(g, dt, method) {
+    const m = g.map,
+      { ctx: c, paint: draw } = this,
+      t = g.tick / HZ
+    if (this.level !== m) {
+      this.level = m
+      this.particles.forEach((p) => (p.life = 0))
+    }
+    this.resize(m)
+    this.landscape.paint(g, this, t)
+    this.pieces(g, t)
+    const start = m.cells[m.start],
+      exit = m.cells[m.end],
+      b = g.bloom / BLOOM
+    const curtain = (x, y, vertical) => {
+      const pass = g.players.some((p) => active(p) && (p.x - x) ** 2 + (p.y - y) ** 2 < 0.45 ** 2)
+      draw('safe.thorns.closed', x, y, 1.14, 1, vertical ? pi / 2 : 0, pass ? 0.22 : 1)
+    }
+    if (!start.zone) curtain(start.x, start.y - 0.5, false)
+    for (const id of m.passages) {
+      const a = m.cells[id]
+      curtain(a.x, a.y, m.cells[id + 1].walkable)
+    }
+    for (const [i, j] of m.curtains) {
+      const a = m.cells[i],
+        z = m.cells[j]
+      curtain((a.x + z.x) / 2, (a.y + z.y) / 2, a.y === z.y)
+    }
+    const part = ease(clamp((b - 0.52) / 0.48, 0, 1))
+    for (const side of [-1, 1]) {
+      const key = 'exit.thorns.' + (side < 0 ? 'left' : 'right') + '.'
+      const x = exit.x + side * (0.31 + part * 0.62)
+      if (b < 0.55) draw(key + 'closed', x, 0.06, 0.68, 1.21)
+      if (b) draw(key + 'blooming', x, 0.06, 0.68, 1.21, 0, clamp(b * 2.4, 0, 1))
+    }
+    if (m.open) {
+      const y = 0.1 + Math.sin(t * 6) * 0.07
+      this.line(exit.x - 0.23, y, 0.23, -0.22, 0.105, '#fff7b1')
+      this.line(exit.x + 0.23, y, -0.23, -0.22, 0.105, '#fff7b1')
+    }
+    for (const a of g.actors) if (!a.hop) this.drawActor(g, a, t, dt)
+    for (const a of g.chasers) if (a.hop) this.drawActor(g, a, t, dt)
+    for (const p of this.particles) {
+      if (p.life <= 0) continue
+      p.life -= dt
+      const k = Math.max(0, p.life / p.max),
+        r = (1 - k) * p.speed,
+        angle = p.a + 2 * (1 - k)
+      const x = p.x + Math.cos(angle) * r,
+        y = p.y + Math.sin(angle) * r - r * 0.55
+      if (p.tint) this.oval(x, y, k * 0.085, k * 0.085, p.tint)
+      else draw(p.key, x, y, 0.23 * k, 0.23 * k, angle, k)
+    }
+    if (m.n === 1 && !g.grown) {
+      this.tag(
+        start.x + 1.54,
+        start.y + 0.02,
+        method === 'Controller' ? 'D-pad' : method === 'Arrows' ? 'Arrows' : method,
+        0.32,
+      )
+      if (g.players.length > 1) this.tag(start.x + 3.22, start.y + 0.02, 'Arrows', 0.32)
+    }
+  }
+  tag(x, y, text, size) {
+    const c = this.ctx
+    c.font = 'bold ' + size + 'px "Trebuchet MS", sans-serif'
+    const w = c.measureText(text).width + 0.4
+    c.fillStyle = '#184a39df'
+    c.beginPath()
+    c.roundRect(x - w / 2, y - 0.3, w, 0.6, 0.16)
+    c.fill()
+    c.fillStyle = '#fff6cc'
+    c.textAlign = 'center'
+    c.textBaseline = 'middle'
+    c.fillText(text, x, y)
+  }
+  pieces(g, t) {
+    const { map: m } = g,
+      { log: l, water: w, bramble: b, scent: s, cells } = m,
+      draw = this.paint
+    if (w) {
+      // Each endpoint owns half an edge. Drawing only the discovered halves
+      // preserves bends without extending a line into an undiscovered cell.
+      const last = w.ids.length - 1
+      const elapsed = w.age / FLOW
+      const front =
+        elapsed < 1 ? elapsed * 1.5 : elapsed < last - 1 ? elapsed + 0.5 : last - (last - elapsed) * 0.5
+      for (let i = 1; i <= last; i++) {
+        const left = w.revealed & (1 << (i - 1))
+        const right = w.revealed & (1 << i)
+        if (!left && !right) continue
+        const start = left || i === 1 ? 0 : 0.5
+        const end = right || i === last ? 1 : 0.5
+        const a = cells[w.ids[i - 1]],
+          z = cells[w.ids[i]],
+          dx = z.x - a.x,
+          dy = z.y - a.y
+        const angle = Math.atan2(dy, dx)
+        const mid = (start + end) / 2
+        draw('interactive.channel.dry', a.x + dx * mid, a.y + dy * mid, end - start, 0.27, angle)
+        const k = clamp(front - i + 1, 0, end)
+        if (k) draw('interactive.channel.flowing', a.x + (dx * k) / 2, a.y + (dy * k) / 2, k, 0.22, angle)
+      }
+      const a = cells[w.ids[0]],
+        z = cells[w.gate]
+      draw('interactive.water.' + (w.active ? 'released' : 'plugged'), a.x, a.y, w.active ? 0.62 : 0.91)
+      const k = clamp((w.age - last * FLOW) / 12, 0, 1)
+      if (w.pond) {
+        draw('decor.pond', z.x, z.y, 1)
+        draw('decor.stepping_stones', z.x, z.y, k)
+      } else {
+        if (k < 1) draw('interactive.bloom_gate.closed', z.x, z.y, 1, 1, 0, 1 - k)
+        draw('interactive.bloom_gate.open', z.x, z.y, 1, 1, 0, k)
+      }
+    }
+    if (l) {
+      const k = l.turn ? ease(1 - l.turn / TURN) : 0
+      const angle = (l.vertical ? pi / 2 : 0) + l.dir * ((k * pi) / 2 + Math.sin((l.recoil * pi) / 8) * 0.1)
+      draw('interactive.log', l.x, l.y, 2, 0.51, angle)
+    }
+    if (b) {
+      const a = cells[b.from],
+        z = cells[b.to]
+      draw(
+        'interactive.bramble.one_way',
+        (a.x + z.x) / 2,
+        (a.y + z.y) / 2,
+        1,
+        0.91 - 0.54 * b.flex,
+        Math.atan2(z.x - a.x, a.y - z.y),
+        1 - 0.5 * b.flex,
+      )
+    }
+    for (const i of m.stumps || []) draw('interactive.stump.entrance', cells[i].x, cells[i].y, 0.94)
+    if (s) {
+      const a = cells[s.id]
+      draw('interactive.scent_blossom', a.x, a.y, 0.86, 0.86, t * 0.32, s.cool ? 0.53 : 1)
+      if (s.cool) {
+        const c = this.ctx
+        c.strokeStyle = '#fff8b3'
+        c.lineWidth = 0.068
+        c.beginPath()
+        c.arc(a.x, a.y, 0.43, -pi / 2, pi * (1.5 - (2 * s.cool) / (10 * HZ)))
+        c.stroke()
+      }
+    }
+  }
+  drawActor(g, a, t, dt) {
+    const { ctx: c, paint: draw } = this,
+      i = g.players.indexOf(a),
+      isPlayer = i >= 0
+    if (!active(a)) {
+      this.views.delete(a)
+      if (a.tunnel) {
+        const f = g.map.cells[a.origin],
+          z = g.map.cells[a.to],
+          k = 1 - a.tunnel / TUNNEL
+        draw('effect.leaf_burst', f.x * (1 - k) + z.x * k, f.y * (1 - k) + z.y * k, 0.42, 0.42, k * 13)
+      }
+      return
+    }
+    let v = this.views.get(a)
+    if (!v || distance(a, v) > 1.35) {
+      v = { x: a.x, y: a.y, angle: a.angle, gait: a.gait }
+      this.views.set(a, v)
+    }
+    const lerp = 1 - Math.exp(-dt * 27)
+    for (const k of ['x', 'y', 'angle', 'gait']) v[k] += (a[k] - v[k]) * lerp
+    // Keep both hats visible when teammates share a patch of soil.
+    const mate = g.players[1 - i]
+    const offset =
+      isPlayer && mate && active(mate) ? (i ? 1 : -1) * Math.max(0, 0.31 - distance(mate, a) * 0.52) : 0
+    c.save()
+    if (offset) {
+      const across = Math.abs(Math.cos(v.angle)) > 0.69
+      c.translate(across ? offset : 0, across ? 0 : offset)
+    }
+    v.lift = (v.lift || 0) + (elevation(a, g.tick) - (v.lift || 0)) * lerp
+    const height = a.hop ? v.lift : 0
+    const prep = a.hop && a.state === 'prepare' ? Math.sin((g.tick - a.hop.start) * 0.72) * 0.035 : 0
+    this.oval(v.x, v.y + 0.08, 0.42 - height * 0.13, 0.38 - height * 0.2, height ? '#34233066' : '#372a3940')
+    if (isPlayer) {
+      this.oval(v.x, v.y, 0.454, 0.454, '#fffbdc')
+      this.oval(v.x, v.y, 0.421, 0.421, a.gardener.ring)
+    }
+    c.save()
+    c.translate(v.x, v.y - height * 0.32 + prep)
+    if (a.hop) c.scale(1 + height * 0.32, 1 + height * 0.32)
+    c.rotate(v.angle)
+    const swing = a.hop ? 0 : Math.sin(v.gait)
+    for (const side of [-1, 1]) {
+      if (bug(a.kind)) {
+        for (let j = -1; j <= 1; j++) {
+          const y = j * 0.21 + (j === 0 ? -1 : 1) * side * swing * 0.084
+          this.line(0.17 * side, j * 0.18, 0.19 * side, y - j * 0.18, GAIT.legWidth, GAIT.leg)
+          this.line(0.36 * side, y, (GAIT.reach - 0.36) * side, 0.068, GAIT.legWidth, GAIT.leg)
+        }
+      } else {
+        this.oval(
+          GAIT.spacing * side,
+          0.09 + side * swing * GAIT.stride,
+          GAIT.width,
+          GAIT.length,
+          isPlayer ? GAIT.colors[i] : GAIT.paw,
+        )
+      }
+    }
+    const key = isPlayer ? a.gardener.body : 'chaser.' + a.kind + '.body'
+    const hop = ['crow', 'raven'].includes(a.kind) ? Math.abs(swing) * 0.075 : 0
+    draw(key, 0, -hop, isPlayer ? 0.98 + Math.sin(t * 3) * 0.008 : 1.04 + hop)
+    c.restore()
+    if (a.alertUntil > g.tick || a.state === 'prepare') {
+      const x = v.x + 0.28,
+        y = Math.max(-0.4, v.y - 0.81)
+      this.oval(x, y + 0.13, 0.14, 0.245, '#553236')
+      this.line(x, y, 0, 0.14, 0.083, '#fff195')
+      this.oval(x, y + 0.267, 0.047, 0.047, '#fff195')
+    }
+    if (a.immune || a.god)
+      for (let j = 0; j < 4; j++) {
+        const r = t * 5 + (j * pi) / 2
+        draw('effect.leaf_burst', v.x + 0.46 * Math.cos(r), v.y + 0.46 * Math.sin(r), 0.24, 0.24, r, 0.84)
+      }
+    c.restore()
+  }
+}

@@ -19,6 +19,7 @@ function build(n, seed) {
     walkable: false,
     required: false,
     grown: false,
+    growers: 0,
     channelConnected: false,
     safe: false,
     zone: 0,

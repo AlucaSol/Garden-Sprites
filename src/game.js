@@ -3,6 +3,7 @@ import { generate, random } from './levels.js'
 import { at, distance, adjacent } from './grid.js'
 import { actor, active, move, chase, commitLog, blocked } from './motion.js'
 import { grounded } from './raven.js'
+import { gardeners } from './gardeners.js'
 
 export class Game {
   constructor(level = 1, count = 1, wins = [0, 0]) {
@@ -17,6 +18,7 @@ export class Game {
       const home = { x: m.cells[m.start].x + (count === 1 ? 0 : i ? 0.2 : -0.2), y: m.h - 1 }
       return {
         ...actor('player', home),
+        gardener: gardeners[i],
         home,
         score: 0,
         cells: 0,
@@ -50,16 +52,22 @@ export class Game {
   }
   restore(c, list) {
     if (!c.required || c.grown) return
-    c.grown = c.channelConnected = true
-    c.since = this.tick
-    this.grown++
+    let growers = 0
     for (const p of list) {
+      growers |= p.gardener.colour
       p.cells++
       if (list.length > 1) p.shared++
       p.score += list.length > 1 ? SCORE.shared : SCORE.cell
     }
+    this.grow(c, growers)
     this.emit('growth', c, c.i)
     if (c.i % 5 === 1) this.emit('flower', c)
+  }
+  grow(c, growers) {
+    c.grown = c.channelConnected = true
+    c.growers = growers
+    c.since = this.tick
+    this.grown++
   }
   catchPlayer(p) {
     if (!active(p) || p.immune || p.god || at(this.map, p).safe) return
