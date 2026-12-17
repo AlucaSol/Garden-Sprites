@@ -68,7 +68,7 @@ export function howTo() {
     ['interactive.log', 'Push one end of a log to turn it. A gardener or pest can block the turn.'],
     [
       'interactive.water.plugged',
-      'Pass near a plugged spring for 75 points. Follow the water to a gate or pond.',
+      'Free a spring for 75 points. Walk over hidden gutter sections to carry water to a gate or pond. Dry sections fill when you close the gap.',
     ],
     ['interactive.bramble.one_way', 'Cross brambles in the arrow direction.'],
     ['interactive.stump.entrance', 'Step into a hollow stump to tunnel across the maze. Bugs can follow.'],

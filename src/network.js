@@ -61,7 +61,10 @@ export function snapshot(g, roundId, paused) {
       ...(a.hop ? [a.hop.from, a.hop.hedge, a.hop.to, a.hop.start] : []),
     ]),
     log: m.log,
-    water: m.water,
+    // Geometry comes from the shared seed. This small tuple is sufficient
+    // even for a reconnect halfway through a flow animation.
+    water: m.water && [m.water.revealed, m.water.connected, m.water.wet, m.water.age],
+    revision: m.revision,
     bramble: m.bramble,
     scent: m.scent,
   }
@@ -109,7 +112,20 @@ export class Replica {
       m = g.map
     if (s.actors.length !== g.actors.length || s.seed !== m.seed) return false
     Object.assign(g, { tick: s.t, bloom: s.b, wins: s.wins, winner: s.winner, finished: s.done, grown: 0 })
-    Object.assign(m, { log: s.log, water: s.water, bramble: s.bramble, scent: s.scent, open: s.open })
+    if (m.water) {
+      if (!Array.isArray(s.water) || s.water.length !== 4 || !s.water.every(Number.isSafeInteger))
+        return false
+      const [revealed, connected, wet, age] = s.water
+      Object.assign(m.water, {
+        revealed,
+        connected,
+        wet,
+        age,
+        active: wet > 0,
+        done: wet === m.water.ids.length,
+      })
+    }
+    Object.assign(m, { log: s.log, revision: s.revision, bramble: s.bramble, scent: s.scent, open: s.open })
     g.paths.forEach((id, k) => {
       const c = m.cells[id]
       if (s.bits[k >> 5] & (1 << (k & 31))) {

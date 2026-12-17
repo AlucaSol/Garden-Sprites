@@ -9,7 +9,7 @@ export const ENEMIES = {
   caterpillar: {
     role: 'scout',
     speed: 0.86,
-    chaseMultiplier: 1.4,
+    chaseMultiplier: 1.6,//1.4
     sight: 7,
     viewDegrees: 155,
     senseTicks: 3,
@@ -18,7 +18,7 @@ export const ENEMIES = {
     searchTicks: 1.5 * HZ,
     alertTicks: 18,
   },
-  cat: { role: 'predict', speed: 1, predictChance: 0.6 },
+  cat: { role: 'predict', speed: 1.1, predictChance: 0.6 },
   crow: { role: 'patrol', speed: 1, cycle: 270, patrolTicks: 95 },
   raven: {
     role: 'raven',
@@ -27,7 +27,7 @@ export const ENEMIES = {
     cycle: 210,
     firstHop: 3 * HZ,
     cooldown: 10 * HZ,
-    hopChance: 0.17,
+    hopChance: 0.25,//0.17
     prepare: 18,
     ascent: 9,
     perch: 5,

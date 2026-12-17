@@ -52,6 +52,7 @@ export class Renderer {
       catch: 24,
       bloom: 46,
       growth: 5,
+      gutter: 4,
       respawn: 12,
       water: 10,
       scent: 23,
@@ -72,7 +73,8 @@ export class Renderer {
           : type === 'growth'
             ? 'effect.grass_growth'
             : 'effect.leaf_burst'
-      p.tint = type === 'water' ? '#98f7ff' : type === 'scent' ? '#ffe668' : null
+      p.tint =
+        type === 'gutter' ? '#ffdc94' : type === 'water' ? '#98f7ff' : type === 'scent' ? '#ffe668' : null
     }
   }
   render(g, dt, method) {
@@ -156,21 +158,32 @@ export class Renderer {
       { log: l, water: w, bramble: b, scent: s, cells } = m,
       draw = this.paint
     if (w) {
-      for (let i = 1; i < w.ids.length; i++) {
+      // Each endpoint owns half an edge. Drawing only the discovered halves
+      // preserves bends without extending a line into an undiscovered cell.
+      const last = w.ids.length - 1
+      const elapsed = w.age / FLOW
+      const front =
+        elapsed < 1 ? elapsed * 1.5 : elapsed < last - 1 ? elapsed + 0.5 : last - (last - elapsed) * 0.5
+      for (let i = 1; i <= last; i++) {
+        const left = w.revealed & (1 << (i - 1))
+        const right = w.revealed & (1 << i)
+        if (!left && !right) continue
+        const start = left || i === 1 ? 0 : 0.5
+        const end = right || i === last ? 1 : 0.5
         const a = cells[w.ids[i - 1]],
           z = cells[w.ids[i]],
           dx = z.x - a.x,
           dy = z.y - a.y
         const angle = Math.atan2(dy, dx)
-        draw('interactive.channel.dry', a.x + dx / 2, a.y + dy / 2, 1.06, 0.27, angle)
-        const k = clamp(w.age / FLOW - i + 1, 0, 1)
-        if (k)
-          draw('interactive.channel.flowing', a.x + (dx * k) / 2, a.y + (dy * k) / 2, k + 0.03, 0.22, angle)
+        const mid = (start + end) / 2
+        draw('interactive.channel.dry', a.x + dx * mid, a.y + dy * mid, end - start, 0.27, angle)
+        const k = clamp(front - i + 1, 0, end)
+        if (k) draw('interactive.channel.flowing', a.x + (dx * k) / 2, a.y + (dy * k) / 2, k, 0.22, angle)
       }
       const a = cells[w.ids[0]],
         z = cells[w.gate]
       draw('interactive.water.' + (w.active ? 'released' : 'plugged'), a.x, a.y, w.active ? 0.62 : 0.91)
-      const k = clamp((w.age - (w.ids.length - 1) * FLOW) / 12, 0, 1)
+      const k = clamp((w.age - last * FLOW) / 12, 0, 1)
       if (w.pond) {
         draw('decor.pond', z.x, z.y, 1)
         draw('decor.stepping_stones', z.x, z.y, k)

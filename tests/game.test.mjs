@@ -251,8 +251,13 @@ test('water credit once, ordered flow opens gate and exit only after last segmen
   advance(g, 90)
   assert.equal(g.bloom, 0)
   assert.ok(!m.open)
+  for (const id of w.ids.slice(1, -1).reverse()) {
+    go(p, m.cells[id])
+    g.step()
+  }
+  assert.equal(w.wet, 0)
   go(p, m.cells[w.ids[0]])
-  for (let t = 0; t < (w.ids.length - 1) * FLOW; t++) {
+  for (let t = 1; t < (w.ids.length - 1) * FLOW; t++) {
     g.step()
     assert.equal(w.wet, 1 + Math.floor(t / FLOW))
     assert.ok(!w.done && !g.bloom)

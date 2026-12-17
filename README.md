@@ -26,7 +26,7 @@ Press a controller button to let the browser detect it. Move diagonally by combi
 - Push near a log end to swing it. A gardener or pest in the destination can stop it. Pass through brambles with the arrow, enter either stump to tunnel, or brush a scent blossom to lure pests. First use of each feature earns 25 points.
 - A white-flowered thorn curtain is a two-way gardener shortcut or the door to a shelter. A shelter can have two or three ways out. Dirt inside still needs grass.
 - Beetles follow the shortest walking route. Caterpillars sprint on sight. Break their view and slip away from the last spot they saw. A raven that stops and turns toward a hedge may hop into a shelter. Its landing gives you a brief head start.
-- Walk near a plugged spring for 75 points. Water advances to a flower gate or stepping stones. Finish all dirt and water objectives and wait for the exit to part.
+- Walk near a plugged spring for 75 points. Step on hidden gutter sections to uncover them in any order. Both gardeners share discoveries. Water waits at gaps and resumes automatically once you connect the next section. The gate blooms or the stones rise when water arrives. The blue grass-watering hose works independently.
 - Leaving earns 100 points, plus 25 for first out in a pair. A catch-free finish earns another 200. Draws give no round win.
 
 **Level Select** lists 30 gardens. Clear the highest unlocked level to unlock the next. **Debug mode** temporarily unlocks everything. Press **Space** during a local round to toggle wall and enemy immunity for all local gardeners. Objectives still apply. Debug selection alone does not change saved unlocks. For development, set `UNLOCK_ALL` in `src/config.js`.

@@ -141,7 +141,19 @@ function build(n, seed) {
     }
     if (ids.length < 5) return
     mark(ids, 'water')
-    m.water = { ids, gate: ids.at(-1), pond: n % 2 === 0, active: false, wet: 0, age: 0, done: false }
+    // Only interior cells need discovery. Bit i corresponds to ids[i].
+    for (let i = 1; i < ids.length - 1; i++) cells[ids[i]].gutter = i
+    m.water = {
+      ids,
+      gate: ids.at(-1),
+      pond: n % 2 === 0,
+      revealed: 0,
+      connected: 0,
+      active: false,
+      wet: 0,
+      age: 0,
+      done: false,
+    }
   }
   for (const kind of spec.enemies) {
     const a = pick(
@@ -213,7 +225,8 @@ export function validate(m) {
     const board = { ...m, log: log && { ...log, vertical, turn: 0 } }
     if (water) {
       board.water = { ...water, done: false }
-      if (!flood(board, start).has(water.ids[0])) return false
+      const reachable = flood(board, start)
+      if (water.ids.some((id) => id !== water.gate && !reachable.has(id))) return false
       board.water.done = true
     }
     const seen = flood(board, start, 'player', true)

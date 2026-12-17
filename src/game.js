@@ -126,8 +126,23 @@ export class Game {
     if (s?.cool) s.cool--
     for (const p of this.players) {
       if (!active(p)) continue
+      if (w) {
+        const cell = at(m, p)
+        if (cell.i !== p.gutterCell) {
+          p.gutterCell = cell.i
+          const i = cell.gutter
+          if (i && !(w.revealed & (1 << i))) {
+            w.revealed |= 1 << i
+            // Advance only the uninterrupted prefix, including any previously
+            // discovered dry sections beyond the gap. Never advance the clock here.
+            while (w.revealed & (1 << (w.connected + 1))) w.connected++
+            this.emit('gutter', cell)
+          }
+        }
+      }
       if (w && !w.active && distance(p, m.cells[w.ids[0]]) < 0.76) {
         w.active = true
+        w.wet = 1
         p.water++
         p.score += SCORE.water
         this.emit('water', m.cells[w.ids[0]])
@@ -143,8 +158,12 @@ export class Game {
       }
       if (m.stumps?.includes(at(m, p).i) && distance(at(m, p), p) < 0.35) this.enter(p, at(m, p).i)
     }
+    if (w?.done && w.age < (w.ids.length - 1) * FLOW + 12) w.age++
     if (w?.active && !w.done) {
-      if (w.age++ % FLOW === 0) {
+      // Waiting at a gap earns no travel time. The destination takes one
+      // additional interval after water has crossed the last gutter cell.
+      const limit = w.connected === w.ids.length - 2 ? w.connected + 1 : w.connected
+      if (w.age < limit * FLOW && ++w.age % FLOW === 0) {
         this.emit('flow', m.cells[w.ids[w.wet++]])
         if (w.wet === w.ids.length) {
           w.done = true
