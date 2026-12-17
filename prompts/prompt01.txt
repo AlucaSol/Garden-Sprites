@@ -1,0 +1,887 @@
+Build a complete, polished, playable browser game with the working title **Garden Sprites** in the current workspace.
+
+Do not stop at a plan or prototype. Implement the game, create its default visual and audio assets, test it thoroughly, and leave it in a playable condition. Make reasonable design decisions where minor details are unspecified. Do not ask questions unless genuinely blocked.
+
+## 1. Core concept
+
+Garden Sprites is a simple, cooperative-but-competitive top-down maze chase game inspired the broad “cover every path, then escape” structure of old maze games.
+
+One or two small gardeners enter a hedge maze. Most walkable cells begin as dry dirt. The gardeners restore the maze simply by moving:
+
+* The first time a gardener crosses a required dirt cell, grass grows across it.
+* A narrow irrigation groove is simultaneously formed through that cell.
+* The player who first restores that cell receives the points.
+* The two gardeners collectively need to restore every required dirt cell.
+* No interaction button is ever required.
+* Once every required cell is grass and every required irrigation objective is complete, the thorn-covered exit blooms and opens.
+* In one-player mode, the level ends when that gardener leaves.
+* In two-player mode, both gardeners must leave. A gardener who has already escaped waits safely outside while the other finishes.
+
+Pests and garden animals chase the gardeners through the maze. If caught, that gardener loses points, disappears in a brief swirl of leaves, and respawns in the starting safe area after one second. All previously restored paths remain restored.
+
+This is effectively the reverse of a collection maze: players leave life behind on every required path instead of removing objects from paths.
+
+Keep the player’s controls extremely simple. The world should produce the interesting reactions.
+
+## 2. Technology and project constraints
+
+Build this as a static browser game using:
+
+* HTML5
+* CSS
+* Modern vanilla JavaScript using ES modules
+* A single HTML5 Canvas for the game world
+* Standard DOM elements for menus and the narrow sidebar
+* PeerJS 1.5.5 for online play
+* PeerJS loaded from a pinned CDN URL
+* PeerJS’s default public cloud signalling service
+* WebRTC data connections for peer-to-peer gameplay
+
+Do not require:
+
+* React, Vue or another framework
+* A package installation
+* A build process
+* Node.js at runtime
+* Supabase, Firebase or another database
+* User accounts
+* A custom signalling server
+* A custom game server
+* Port forwarding
+* Any configuration by the player
+
+The finished project should run from an ordinary static web server and be deployable to any HTTPS static host. Include simple local launch instructions in the README. Do not design online mode to work from `file://`, because WebRTC and module behaviour should be tested through localhost or HTTPS.
+
+Separate simulation, rendering, input, networking, level generation, assets and UI into sensible modules. Avoid placing the whole game in one enormous file.
+
+## 3. Reference images
+
+Two maze reference images have been supplied. Inspect them if they are available in the conversation or workspace.
+
+Use them only as structural inspiration for:
+
+* A complete maze visible on one screen.
+* Hedge walls surrounding narrow paths.
+* Safe thorned starting spaces.
+* Thorned exits.
+* Two-cell rotating logs that alter the maze.
+* Simple, readable route layouts.
+
+Do not reproduce their exact mazes, textures, or art.
+
+In the references, the path must be covered by paw prints, by the lions (players).
+The other characters are seeking/chasing them.
+Note that the entire map does not need to be covered in paw prints, only the path that exists within the maze. It is okay for the space outside to be grass covered.
+
+## 4. Camera and screen layout
+
+The entire maze must remain visible at once.
+
+* Use a fixed, perfectly top-down camera centred over the maze.
+* Do not implement camera movement, scrolling, zoom controls or fog of war.
+* Scale the maze to fit the available viewport while preserving its aspect ratio.
+* Reserve a narrow vertical sidebar on the right.
+* Letterbox cleanly when required.
+* Support common desktop aspect ratios and window resizing.
+* Render sharply on high-DPI screens, but cap device-pixel-ratio scaling if necessary for performance.
+* Gameplay must remain readable at 1280×720.
+* Do not let the sidebar obscure any maze cells.
+
+The sidebar should remain minimal and contain:
+
+* Gardener 1 identity colour, score and current input method.
+* Gardener 2 identity colour, score and current input method, when applicable.
+* The current combined garden completion percentage.
+* Each player’s round-win tally during a two-player session.
+* A menu/pause button.
+* Volume control.
+* Online connection state when playing online.
+
+Do not add inventory, abilities, minimaps, quest panels or unnecessary HUD elements.
+
+## 5. Main menu and game modes
+
+Create an attractive main menu with these options:
+
+1. **Local Garden**
+
+   * One Player
+   * Two Players
+2. **Online Garden**
+
+   * Host Room
+   * Join Room
+3. **Level Select**
+4. **Settings**
+5. **How to Play**
+6. **Debug mode**
+
+Debug mode is a temporary mode used for testing. It allows me to unlock all levels, so that I can forego the need to unlock each level 1 by 1. It also adds a God mode, which is toggled with the space bar. When in God mode, the player does not collide with enemies or walls and can pass through them.
+
+Levels should unlock sequentially, but provide a clearly marked development option in the source configuration for unlocking all levels during testing.
+
+Store local progress, settings, best scores and unlocked levels in `localStorage`.
+
+### Local input rules
+
+Without a controller:
+
+* Player 1 uses WASD.
+* Player 2 uses the Arrow keys.
+
+When at least one controller is detected:
+
+* Player 1 automatically uses the first connected controller.
+* Player 2 continues using the Arrow keys.
+* WASD should remain available as an immediate fallback if the controller disconnects.
+* Display the active input method beside each gardener in the sidebar.
+* Use the left analogue stick or D-pad.
+* Apply a sensible analogue dead zone.
+
+For one-player local mode, Player 1 follows the same controller-preference rule.
+
+Prevent Arrow keys and other game controls from scrolling the browser during gameplay.
+
+### Online input rules
+
+Online mode is for two players:
+
+* The host controls Gardener 1.
+* The joining player controls Gardener 2.
+* Because each online player is alone at their own computer, either WASD, Arrow keys or the first connected controller may control that player.
+* Show the selected control method locally.
+
+## 6. Online room-code play
+
+Implement the simplest reliable online structure appropriate for a quick two-player game.
+
+### Room flow
+
+Host Room:
+
+* Generate a short, readable six-character room code.
+* Use uppercase letters and numbers while excluding ambiguous characters such as `0`, `O`, `1` and `I`.
+* Create a PeerJS peer ID derived from a game-specific prefix plus the room code.
+* Detect code collisions and generate a replacement.
+* Display the code prominently with a Copy button.
+* Wait for one joining player.
+* Let the host choose the starting level from the levels they have unlocked.
+* Begin when both players are ready.
+
+Join Room:
+
+* Show a six-character code input.
+* Automatically uppercase and sanitise it.
+* Connect to the corresponding host peer.
+* Display friendly states for connecting, connected, invalid room, room unavailable and disconnected.
+
+Do not add matchmaking, lobbies, chat, spectators, accounts or more than two online players.
+
+### Network model
+
+Use a host-authoritative simulation:
+
+* The host owns the canonical world state, maze state, scoring, AI, collisions, catches, log rotations, water flow and level completion.
+* The joining client sends compact input-state messages.
+* The host sends regular state snapshots plus immediate event messages for important events.
+* The client interpolates remote movement and visual state smoothly.
+* Never allow the joining client to directly award points or mutate canonical maze state.
+* Include monotonically increasing ticks or sequence numbers.
+* Discard stale input and snapshots.
+* Keep message payloads compact.
+* Render at the browser frame rate while running the fixed simulation at approximately 30 ticks per second.
+* Avoid deterministic lockstep because host authority is simpler and more resilient for this game.
+
+Pause the online game if the peer connection is lost. Offer Retry and Return to Menu. Host migration is not required.
+
+Test online mode using two separate browser tabs or windows. Do not leave it as an untested stub.
+
+## 7. Player movement and visual construction
+
+Movement should be continuous and responsive rather than visibly hopping between grid cells.
+
+* Use velocity-based movement with acceleration and mild deceleration.
+* Permit cardinal and diagonal input.
+* Normalise diagonal speed.
+* Use simple circle-versus-grid/static-shape collision.
+* Keep gardeners centred naturally within narrow corridors.
+* Do not allow clipping through hedge corners.
+* Use a fixed timestep for simulation.
+* Rotate the gardener’s main body sprite smoothly toward the movement direction.
+* Preserve the last facing direction while stationary.
+
+### Pure top-down sprites
+
+Every character and creature image must be drawn from a strict 90-degree overhead view.
+
+Do not use:
+
+* Three-quarter views
+* Side-on faces
+* Visible horizons
+* Isometric perspective
+* Front-facing portrait sprites
+* Pre-baked side-view walking animations
+
+A character must look correct when its body sprite is rotated through any angle.
+
+The gardener body sprite should show a compact overhead silhouette such as:
+
+* Hat or hair viewed from directly above
+* Shoulders
+* Torso or apron
+* Arms close to the sides
+
+Do not include feet in the gardener body image.
+
+### Procedural feet
+
+Draw gardener and animal feet directly on the canvas beneath the main body sprite:
+
+* Feet should be small circles or short rounded ovals.
+* Place them relative to the actor’s current facing direction.
+* Alternate them using a simple gait phase while moving.
+* Stop the gait naturally while idle.
+* Keep the feet visually beneath the body sprite.
+* Player footwear colours should help distinguish the two gardeners.
+
+For cats, crows, ravens or other non-insect animals, use similarly simple circular or oval feet where visible.
+
+For bugs and pests:
+
+* Do not bake legs into the main body sprite.
+* Draw legs as short canvas lines beneath and beside the body.
+* Animate alternating leg sets with a simple gait phase.
+* Ensure legs rotate with movement direction.
+* Use inexpensive line drawing rather than skeletal animation.
+
+## 8. Asset creation and override system
+
+Create all default assets required for a complete visual presentation. Do not leave blank rectangles, emoji, missing sprites or “replace later” placeholders.
+
+Because this is a lightweight static project, create original external SVG assets for the initial art. SVG is acceptable and preferred because it is editable, lightweight and can retain transparency. Tile textures should be seamless where required.
+
+Create:
+
+* Two distinct gardener body sprites.
+* Cat body sprite.
+* Crow body sprite.
+* Raven body sprite.
+* Beetle body sprite.
+* Caterpillar or similar pest sprite.
+* Hedge tiles and hedge end/corner variations.
+* Dry dirt path tile.
+* Newly restored grass path tile.
+* Decorative lawn tile.
+* Flowers and small garden decorations.
+* Closed start-thorn curtain.
+* Closed exit-thorn halves.
+* Blooming/open exit-thorn halves.
+* Rotating log.
+* Dry and flowing irrigation channel visuals.
+* Water-source plug and released source.
+* Bloom gate or flower arch.
+* One-way bramble curtain.
+* Hollow stump entrances.
+* Scent blossom.
+* Pond, stepping stones and other water-event decorations.
+* Menu background artwork.
+* Sidebar icons.
+* Leaf burst and bloom effect sprites if external sprites are useful.
+
+Use a cohesive, colourful storybook garden style with strong silhouettes and readable colour differences. The game should feel welcoming and lively rather than dark or post-apocalyptic.
+
+### Mandatory asset-key system
+
+Every externally loaded image or sound must be requested through a central asset registry. Rendering code must never contain hard-coded asset file paths.
+
+Create:
+
+* `assets/default/manifest.json`
+* `assets/overrides/manifest.json`
+* A central `AssetManager`
+* A documented key list
+* Graceful fallback handling
+
+Resolution order:
+
+1. Matching entry in the override manifest
+2. Matching entry in the default manifest
+3. A visible procedural fallback plus a console warning
+
+Use stable semantic keys similar to:
+
+* `character.gardener.one.body`
+* `character.gardener.two.body`
+* `chaser.cat.body`
+* `chaser.crow.body`
+* `chaser.raven.body`
+* `chaser.beetle.body`
+* `chaser.caterpillar.body`
+* `tile.path.dirt`
+* `tile.path.grass`
+* `tile.lawn`
+* `wall.hedge.straight`
+* `wall.hedge.corner`
+* `wall.hedge.end`
+* `wall.hedge.junction`
+* `safe.thorns.closed`
+* `exit.thorns.left.closed`
+* `exit.thorns.right.closed`
+* `exit.thorns.left.blooming`
+* `exit.thorns.right.blooming`
+* `interactive.log`
+* `interactive.water.plugged`
+* `interactive.water.released`
+* `interactive.channel.dry`
+* `interactive.channel.flowing`
+* `interactive.bloom_gate.closed`
+* `interactive.bloom_gate.open`
+* `interactive.bramble.one_way`
+* `interactive.stump.entrance`
+* `interactive.scent_blossom`
+* `decor.flower.blue`
+* `decor.flower.yellow`
+* `decor.flower.pink`
+* `decor.pond`
+* `decor.stepping_stones`
+* `effect.leaf_burst`
+* `effect.grass_growth`
+* `effect.exit_bloom`
+* `menu.background`
+* `ui.player.one`
+* `ui.player.two`
+
+Extend this list for every actual external asset. Do not leave any sprite outside the registry.
+
+Manifest entries should support useful metadata such as:
+
+* Source path
+* Asset type
+* Anchor point
+* Default display scale
+* Forward direction
+* Optional animation frames
+
+Define sprite forward direction consistently as upward/negative Y before runtime rotation.
+
+The override manifest may initially be empty, but document exactly how a user can replace one sprite by adding a new file and mapping its key. Missing overrides must never break the game.
+
+Canvas-drawn feet and bug legs are procedural animation components, not external sprites, but keep their colours, sizes and animation speeds in central visual configuration rather than scattering magic numbers through the renderer.
+
+## 9. Maze representation
+
+Use a logical grid for generation, coverage, AI and collisions.
+
+Each cell or edge should have explicit data describing:
+
+* Walkability
+* Required dirt coverage
+* Restored grass state
+* Irrigation connection state
+* Static walls
+* Safe-area status
+* Exit status
+* Interactive-object occupancy
+* Temporary reservations caused by moving objects
+
+The visual movement may be smooth, but all important maze topology should remain discrete and unambiguous.
+
+Hedge walls should form most boundaries. Paths may visually combine dirt, restored grass, narrow irrigation grooves and sparse flowers.
+
+The starting point should be a small cul-de-sac protected by a thorn curtain:
+
+* Gardeners can automatically part and pass through the safe thorn curtain.
+* Chasers treat it as permanently blocked.
+* Respawn points are inside this area.
+* Newly respawned gardeners receive approximately two seconds of catch immunity.
+* Show immunity with a subtle leaf shimmer rather than a large UI icon.
+
+The exit should be another large thorn-covered boundary area:
+
+* Closed exit thorns block gardeners and chasers.
+* When objectives are complete, play a bloom sequence.
+* Green leaves and flowers spread across the thorns.
+* The two thorn halves pull away from each other.
+* Only after the animation completes does the exit collider open.
+* Chasers should not enter the opened exit sanctuary.
+
+## 10. Dirt, grass and irrigation
+
+Every required dirt cell has two logical completion flags:
+
+* `grown`
+* `channelConnected`
+
+On ordinary levels, the first gardener crossing a cell automatically:
+
+1. Marks it grown.
+2. Connects its small irrigation groove.
+3. Plays a quick grass-growing animation.
+4. Adds a few flowers or blades without hiding the corridor.
+5. Awards that cell’s points to the gardener.
+
+This should feel like one fluid gardening action, not two separate chores.
+
+On water-focused levels, some pre-laid dry channel networks also require water. Walking close to a blocked source automatically removes or loosens its plug. Water then visibly travels from segment to segment at a readable speed.
+
+As water reaches authored targets it may automatically:
+
+* Bloom a flower arch.
+* Open a hedge gap.
+* Raise stepping stones across a shallow pond.
+* Revive decorative flowers.
+* Change a dry lawn patch to green.
+* Complete an exit irrigation requirement.
+
+The player never presses an interaction key.
+
+Only required cells and required water targets count toward exit completion. Decorative lawn and unreachable hedge interiors must not count.
+
+Provide a subtle completion percentage in the sidebar, but rely heavily on the dirt-to-grass transformation to communicate progress.
+
+## 11. Chasers
+
+Use between one and three chasers depending on the level.
+
+Possible chasers include:
+
+* Beetle
+* Caterpillar or other garden pest
+* Cat
+* Crow
+* Raven
+
+Even flying birds must follow maze paths for gameplay. Animate them as hopping or running through the corridors rather than flying over hedges.
+
+Give chasers modest behavioural differences:
+
+* Beetle: directly pursues the nearest gardener.
+* Caterpillar: slower but makes fewer poor turns.
+* Cat: occasionally predicts the target’s next junction.
+* Crow: alternates between patrolling and direct pursuit.
+* Raven: favours the leading scorer but should not target them exclusively.
+
+Use grid-graph BFS or A* at junction decisions. Do not run an expensive full path search every rendered frame.
+
+Recalculate paths when:
+
+* A target changes.
+* A chaser reaches a junction.
+* A rotating log commits a topology change.
+* A bloom gate opens.
+* Another interactive element changes connectivity.
+
+Chasers should never enter the safe start or exit sanctuary.
+
+Difficulty should increase through:
+
+* Chaser count
+* Chaser speed
+* Better junction decisions
+* Shorter decision delays
+
+Do not rely on unfair teleporting or movement faster than the player can reasonably react to.
+
+## 12. Catching and respawning
+
+When a chaser touches a vulnerable gardener:
+
+* Freeze that gardener’s control.
+* Deduct points.
+* Play a short leaf-burst effect and catch sound.
+* Remove the gardener from the maze.
+* Wait one second.
+* Respawn them inside their original safe area.
+* Grant approximately two seconds of catch immunity.
+* Do not reset grass, water, logs or level progress.
+
+Prevent repeated catch events from firing during the same catch/respawn sequence.
+
+Scores may fall below zero if repeated catches occur.
+
+## 13. Interactive maze elements
+
+Levels should use interactive elements sparingly.
+
+Rules:
+
+* Levels 1–3 have no interactive maze pieces.
+* Later levels introduce one mechanic family at a time.
+* A map may use no more than two mechanic families.
+* Normally place only one or two instances of each family.
+* Do not turn later maps into complicated puzzle boxes.
+* Every interaction occurs through movement, proximity or collision.
+* There is never an interaction button.
+
+Implement these mechanic families:
+
+### A. Rotating logs
+
+A log spans two logical spaces and can rest horizontally or vertically.
+
+When a gardener walks into a valid pushing side:
+
+* Attempt a 90-degree rotation.
+* The direction of contact determines the intended rotation.
+* Animate the rotation smoothly.
+* Update maze connectivity only when the rotation finishes successfully.
+
+Use discrete collision states. Never perform per-pixel collision against the visible rotated image.
+
+Required collision rules:
+
+* While rotating, the log continues blocking every route blocked by its old orientation.
+* The prospective new orientation is reserved for the duration of the animation.
+* Actors cannot enter or squeeze through either disputed space during rotation.
+* Only after a successful animation completes does the old collider turn off and the new collider turn on atomically.
+* If the target orientation intersects a gardener, chaser, static wall or another reservation, reject the move.
+* A rejected move may show a short recoil or partial visual nudge, but its logical collider never changes.
+* Do not permit partial-angle gaps.
+* Chasers cannot push logs.
+* A successful topology change should trigger AI path recalculation.
+
+Explicitly test this scenario:
+
+* Treat the interaction area as a 2×2 arrangement with columns A/B and rows 1/2.
+* A log lies horizontally between rows 1 and 2.
+* A gardener in A2 pushes upward, attempting to rotate it vertically.
+* If the other gardener is positioned where the vertical log would collide near A1, the rotation must fail or visibly recoil and immediately return.
+* The horizontal path remains blocked throughout.
+* The second gardener can deliberately stand there to prevent the first gardener changing the log.
+
+The same safe rule must apply when a chaser blocks the destination.
+
+### B. Water plugs and dry channels
+
+When a gardener comes within a small trigger radius of a blocked spring or irrigation plug:
+
+* Release it automatically.
+* Credit the triggering gardener once.
+* Animate water travelling through the dry network.
+* Trigger connected environmental changes as the water reaches them.
+* Do not instantly switch the entire network from dry to wet.
+* Keep the water simulation segment-based and inexpensive.
+
+### C. One-way bramble curtains
+
+These are flexible plant barriers:
+
+* They part automatically when approached from the permitted direction.
+* They block movement from the reverse direction.
+* They spring closed after the actor passes.
+* Gardeners and chasers obey the same direction rule.
+* Their direction must be visually obvious from leaf or thorn orientation.
+* They do not require a button.
+
+### D. Hollow-stump passages
+
+Create paired stump entrances that act as short garden tunnels:
+
+* Walking into an entrance automatically draws the gardener into it.
+* Briefly show leaves or dirt moving between the paired stumps.
+* Eject the gardener from the paired opening facing away from it.
+* Provide a short re-entry cooldown to prevent bouncing back immediately.
+* Small bug chasers may use stump passages.
+* Cats, crows and ravens may not.
+* AI path graphs must reflect which chaser types can use them.
+
+### E. Scent blossoms
+
+A gardener passing close to a scent blossom automatically causes it to release a temporary cloud of pollen:
+
+* Nearby chasers briefly investigate the blossom or its scent point.
+* This can be used to draw a chaser away from a route.
+* It can also accidentally redirect a chaser toward another player.
+* Each blossom has a visible cooldown before it can trigger again.
+* Do not let the effect permanently disable chasers.
+
+Water-created bloom gates, pond stepping stones and flower arches count as outcomes of the water mechanic rather than additional mechanic families.
+
+## 14. Thirty-level progression
+
+Create exactly 30 deterministic levels.
+
+Level 1 should be deliberately handcrafted as the tutorial. Levels 2–30 may be generated from deterministic seeds and progression configuration.
+
+Suggested progression:
+
+* Level 1: Linear tutorial, no chaser and no interaction.
+* Levels 2–3: Plain hedge mazes; introduce one slow chaser.
+* Levels 4–6: Rotating logs only.
+* Levels 7–10: Water plugs and channels only.
+* Levels 11–13: One-way bramble curtains only.
+* Levels 14–16: Hollow-stump passages only.
+* Levels 17–19: Scent blossoms only.
+* Levels 20–22: Logs mixed with water.
+* Levels 23–24: Water mixed with one-way brambles.
+* Levels 25–26: Logs mixed with stump passages.
+* Level 27: Water mixed with scent blossoms.
+* Level 28: Logs mixed with one-way brambles.
+* Level 29: Stump passages mixed with scent blossoms.
+* Level 30: A final, carefully validated maze using no more than two mechanic families and three capable chasers.
+
+The early introduction level for each mechanic should use only one very obvious instance.
+
+### Level 1 tutorial
+
+Make Level 1 a small, attractive, nearly linear maze:
+
+* The starting safe area is at one end.
+* There is only one meaningful route forward.
+* Every required dirt tile lies along that route.
+* The exit is visibly closed at the far end.
+* There are no chasers.
+* There are no logs or other mechanics.
+* The gardeners cannot reach the exit without naturally covering every dirt tile.
+* When the last tile grows, pause very briefly for emphasis.
+* Show the exit thorns turning green, flowering and parting.
+* Allow the gardener or gardeners to walk through and finish.
+
+Use subtle in-world prompts for controls at the start. Do not interrupt play with a long tutorial dialogue.
+
+### Procedural generation
+
+Use a seeded PRNG so every numbered level is identical across browsers and online peers.
+
+A suitable approach is:
+
+* Generate a perfect maze using recursive backtracking, growing tree or another simple method.
+* Add a small number of loops as levels progress.
+* Create a boundary start cul-de-sac.
+* Place the exit on a suitably distant boundary.
+* Convert walls to hedge segments.
+* Mark all intended corridor cells as required dirt.
+* Add mechanic pieces only in geometrically compatible locations.
+* Place chaser spawns away from the start.
+* Add sparse decoration without affecting collision.
+
+Do not generate a new random maze every time a player retries a numbered level.
+
+Validate every level automatically before accepting it:
+
+* All required dirt cells are reachable under intended mechanics.
+* The exit can eventually be reached.
+* Start and exit areas are valid.
+* No required cell is inside a hedge or decoration.
+* No interactive object overlaps another.
+* Initial log states do not create a permanent softlock.
+* Water networks have a source and reachable endpoints.
+* Stumps are properly paired.
+* Chaser spawn cells are valid.
+* The whole maze fits the fixed camera.
+* Solo mode remains completable without needing a second gardener.
+* Two-player blocking may be strategically inconvenient but must not permanently corrupt the level.
+
+If a generated attempt is invalid, advance through deterministic retry seeds until a valid layout is produced. Never silently ship a broken level.
+
+## 15. Scoring and round wins
+
+Track points separately.
+
+Use a clear initial scoring model, stored in configuration for later balancing:
+
+* First restoration of a dirt cell: +10
+* Simultaneous first contact by both players in the same host tick: +5 each
+* First activation of a water source: +75
+* First meaningful activation of another non-repeatable mechanism: +25
+* Reaching the exit: +100
+* First gardener through the exit in two-player mode: additional +25
+* Completing a level without being caught: +200
+* Being caught: −100
+
+Do not award repeatable points for endlessly rotating the same log or repeatedly triggering a scent blossom.
+
+At level completion, show a high-score/results screen containing:
+
+* Level number
+* Completion time
+* Gardener 1 score breakdown
+* Gardener 2 score breakdown, when applicable
+* Cells restored by each
+* Water/mechanic events credited to each
+* Number of catches
+* Exit bonus
+* Total score
+* Current session round wins
+* Retry
+* Next Level
+* Return to Menu
+
+In a two-player game:
+
+* The player with the higher final score wins that round.
+* Add one to their session round-win tally.
+* A tied score is shown as a draw and gives neither player a round win.
+* Keep round wins across consecutive levels until the players return to the main menu.
+* The gardeners are cooperating to complete the maze but competing for the better score.
+
+In one-player mode, omit comparative round wins and show personal best information instead.
+
+Persist best level scores and completion times locally. Online clients may each store the completed result locally after receiving the host’s authoritative final result.
+
+## 16. Animation and world reactions
+
+Make the garden feel alive through small, inexpensive reactions:
+
+* Grass spreads outward as a dirt cell is restored.
+* Tiny flowers occasionally bloom behind a gardener.
+* Nearby flowers lean slightly as an actor passes.
+* Hedges rustle when brushed.
+* Water advances visibly through channels.
+* Opened flower gates bloom in stages.
+* Birds hop and bugs scuttle.
+* Logs rotate with weight and a small leaf shake.
+* The exit transformation should be the largest animation.
+* Catching produces a leaf swirl rather than violence.
+* Idle gardeners may gently shift or breathe, but their body remains top-down.
+
+Keep effects restrained enough that path coverage and chasers remain easy to read.
+
+Use particle pooling and avoid unbounded particle creation.
+
+## 17. Audio
+
+Create lightweight original sound effects using Web Audio procedural synthesis, or small original generated files if appropriate.
+
+Include:
+
+* Footstep/rustle
+* Dirt-to-grass growth
+* Small flower bloom
+* Water release
+* Flowing water
+* Log rotate
+* Blocked log bump
+* Chaser alert
+* Catch
+* Respawn
+* Exit bloom
+* Level complete
+* Menu selection
+
+Provide master, music and effects volume controls. If there is music, keep it gentle and unobtrusive.
+
+Route any external audio files through semantic asset keys and the same override system. Procedural Web Audio sounds should have central configuration keys so they can be tuned or replaced later.
+
+Do not use copyrighted or downloaded third-party audio.
+
+## 18. Pause and menu behaviour
+
+Local mode:
+
+* Escape or the sidebar Menu button pauses the simulation.
+* The pause panel offers Resume, Volume, Restart Level and Return to Menu.
+
+Online mode:
+
+* Only the host controls the authoritative pause.
+* If either player opens the menu, notify the other player and pause cleanly.
+* Confirm before abandoning an active online room.
+
+Never allow the world simulation to keep running unnoticed behind a menu.
+
+## 19. Code quality and performance
+
+Keep the implementation simple and maintainable.
+
+* Use named constants and configuration objects.
+* Avoid per-pixel collision.
+* Avoid allocating large objects every frame.
+* Use a spatial grid or direct neighbouring-cell checks.
+* Keep moving collider states discrete.
+* Keep rendering separate from authoritative state.
+* Make player, chaser and interaction rules testable without the renderer.
+* Comment non-obvious topology and network logic.
+* Do not overengineer an entity-component framework.
+* Do not add unnecessary dependencies.
+* Do not leave TODOs for core functionality.
+* Do not hide failures with empty catch blocks.
+
+## 20. Required tests and verification
+
+Add automated tests using dependency-free Node test modules where practical, particularly for pure game logic.
+
+At minimum test:
+
+1. All 30 levels generate successfully.
+2. Every generated level passes reachability validation.
+3. Required-cell counts exclude decorative and inaccessible cells.
+4. Restoring a cell awards points only once.
+5. Simultaneous restoration splits the points correctly.
+6. Chasers cannot enter the start-safe area.
+7. Catching deducts points once and respawns correctly.
+8. Exit remains blocked before completion.
+9. Exit opens only after all required growth and irrigation objectives.
+10. Solo levels never require a second player.
+11. Logs use old colliders for the entire rotation.
+12. Log collider changes occur atomically at completion.
+13. A target-space gardener blocks log rotation.
+14. A target-space chaser blocks log rotation.
+15. No actor can squeeze through a partially animated log.
+16. AI paths update after committed topology changes.
+17. Water flows in ordered segments.
+18. One-way brambles enforce their direction.
+19. Stump passage cooldown prevents immediate bouncing.
+20. Seeded generation produces identical levels.
+21. Stale online input and snapshots are ignored.
+22. The host remains authoritative over scores and world changes.
+
+Also perform manual browser verification:
+
+* One-player keyboard game.
+* Two-player WASD/Arrow game.
+* Controller detection and disconnect fallback.
+* Two-tab online host/join game.
+* Room-code failure states.
+* Window resizing.
+* Level 1 completion.
+* Catch and respawn.
+* Successful and blocked log rotation.
+* Water release.
+* Exit animation.
+* Results and round-win tracking.
+* No console errors during ordinary play.
+
+## 21. Documentation
+
+Create a concise README containing:
+
+* Game description
+* Controls
+* Local launch instructions
+* Static deployment notes
+* Explanation of PeerJS online play
+* Known limitation that restrictive NAT/firewall environments may prevent a direct WebRTC connection without a custom TURN service
+* Project structure
+* Level-generation overview
+* How to tune scoring and difficulty
+* How to add a new interactive mechanic
+* How to replace any asset using `assets/overrides/manifest.json`
+* A complete asset-key reference
+* How to run tests
+
+## 22. Completion standard
+
+The task is complete only when:
+
+* The game is genuinely playable from Level 1.
+* All 30 deterministic levels exist and validate.
+* Local one-player works.
+* Local two-player works.
+* Online room-code play works between two browser instances.
+* Every required default asset exists.
+* All external sprites use override asset keys.
+* Gardeners and creatures are strictly top-down.
+* Feet and bug legs animate procedurally beneath body sprites.
+* Dirt visibly becomes grass.
+* Irrigation objectives function.
+* Rotating logs follow the discrete collision rules.
+* The exit blooms and opens correctly.
+* Scoring and round wins work.
+* Progress persists.
+* Tests pass.
+* The browser console is free of ordinary runtime errors.
+* The README accurately explains how to run and modify the game.
+
+At the end, provide a short implementation summary, the exact command or method used to launch it locally, test results, and any genuine remaining limitations. Do not claim completion for systems that have not been implemented and tested.

@@ -1,0 +1,596 @@
+{
+  "character.gardener.one.body": {
+    "type": "image",
+    "src": "character.gardener.one.body.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.player.one": {
+    "type": "image",
+    "src": "ui.player.one.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "character.gardener.two.body": {
+    "type": "image",
+    "src": "character.gardener.two.body.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.player.two": {
+    "type": "image",
+    "src": "ui.player.two.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "chaser.cat.body": {
+    "type": "image",
+    "src": "chaser.cat.body.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "chaser.raven.body": {
+    "type": "image",
+    "src": "chaser.raven.body.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "chaser.crow.body": {
+    "type": "image",
+    "src": "chaser.crow.body.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "chaser.beetle.body": {
+    "type": "image",
+    "src": "chaser.beetle.body.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "chaser.caterpillar.body": {
+    "type": "image",
+    "src": "chaser.caterpillar.body.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "tile.path.dirt": {
+    "type": "image",
+    "src": "tile.path.dirt.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "tile.path.grass": {
+    "type": "image",
+    "src": "tile.path.grass.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "tile.lawn": {
+    "type": "image",
+    "src": "tile.lawn.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "wall.hedge.straight": {
+    "type": "image",
+    "src": "wall.hedge.straight.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "wall.hedge.end": {
+    "type": "image",
+    "src": "wall.hedge.end.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "wall.hedge.corner": {
+    "type": "image",
+    "src": "wall.hedge.corner.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "wall.hedge.junction": {
+    "type": "image",
+    "src": "wall.hedge.junction.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "decor.flower.pink": {
+    "type": "image",
+    "src": "decor.flower.pink.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "decor.flower.blue": {
+    "type": "image",
+    "src": "decor.flower.blue.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "decor.flower.yellow": {
+    "type": "image",
+    "src": "decor.flower.yellow.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "exit.thorns.left.closed": {
+    "type": "image",
+    "src": "exit.thorns.left.closed.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "exit.thorns.left.blooming": {
+    "type": "image",
+    "src": "exit.thorns.left.blooming.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "exit.thorns.right.closed": {
+    "type": "image",
+    "src": "exit.thorns.right.closed.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "exit.thorns.right.blooming": {
+    "type": "image",
+    "src": "exit.thorns.right.blooming.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "safe.thorns.closed": {
+    "type": "image",
+    "src": "safe.thorns.closed.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "interactive.log": {
+    "type": "image",
+    "src": "interactive.log.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "interactive.channel.dry": {
+    "type": "image",
+    "src": "interactive.channel.dry.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "interactive.water.plugged": {
+    "type": "image",
+    "src": "interactive.water.plugged.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "interactive.bloom_gate.closed": {
+    "type": "image",
+    "src": "interactive.bloom_gate.closed.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "interactive.channel.flowing": {
+    "type": "image",
+    "src": "interactive.channel.flowing.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "interactive.water.released": {
+    "type": "image",
+    "src": "interactive.water.released.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "interactive.bloom_gate.open": {
+    "type": "image",
+    "src": "interactive.bloom_gate.open.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "interactive.bramble.one_way": {
+    "type": "image",
+    "src": "interactive.bramble.one_way.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "interactive.stump.entrance": {
+    "type": "image",
+    "src": "interactive.stump.entrance.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "interactive.scent_blossom": {
+    "type": "image",
+    "src": "interactive.scent_blossom.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "decor.pond": {
+    "type": "image",
+    "src": "decor.pond.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "decor.stepping_stones": {
+    "type": "image",
+    "src": "decor.stepping_stones.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "effect.leaf_burst": {
+    "type": "image",
+    "src": "effect.leaf_burst.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "effect.grass_growth": {
+    "type": "image",
+    "src": "effect.grass_growth.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "effect.exit_bloom": {
+    "type": "image",
+    "src": "effect.exit_bloom.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.local": {
+    "type": "image",
+    "src": "ui.local.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.online": {
+    "type": "image",
+    "src": "ui.online.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.levels": {
+    "type": "image",
+    "src": "ui.levels.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.settings": {
+    "type": "image",
+    "src": "ui.settings.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.help": {
+    "type": "image",
+    "src": "ui.help.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.debug": {
+    "type": "image",
+    "src": "ui.debug.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.sound": {
+    "type": "image",
+    "src": "ui.sound.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.mute": {
+    "type": "image",
+    "src": "ui.mute.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.lock": {
+    "type": "image",
+    "src": "ui.lock.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.pause": {
+    "type": "image",
+    "src": "ui.pause.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.sprout": {
+    "type": "image",
+    "src": "ui.sprout.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.solo": {
+    "type": "image",
+    "src": "ui.solo.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "ui.duo": {
+    "type": "image",
+    "src": "ui.duo.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "menu.background": {
+    "type": "image",
+    "src": "menu.background.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  },
+  "menu.logo": {
+    "type": "image",
+    "src": "menu.logo.svg",
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "scale": 1,
+    "forward": "up",
+    "frames": 1
+  }
+}

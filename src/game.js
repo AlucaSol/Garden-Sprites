@@ -1,0 +1,228 @@
+import { HZ, SCORE, BLOOM, FLOW, TUNNEL } from './config.js'
+import { generate, random } from './levels.js'
+import { at, distance, adjacent } from './grid.js'
+import { actor, active, move, chase, commitLog, blocked } from './motion.js'
+
+export class Game {
+  constructor(level = 1, count = 1, wins = [0, 0]) {
+    const m = (this.map = generate(level))
+    this.rand = random(m.seed)
+    this.tick = this.grown = this.bloom = this.freeze = 0
+    this.wins = wins.slice()
+    this.events = []
+    this.paths = m.cells.filter((c) => c.required).map((c) => c.i)
+    this.players = Array.from({ length: count }, (_, i) => {
+      const home = { x: m.cells[m.start].x + (count === 1 ? 0 : i ? 0.2 : -0.2), y: m.h - 1 }
+      return {
+        ...actor('player', home),
+        home,
+        score: 0,
+        cells: 0,
+        shared: 0,
+        water: 0,
+        mechanics: 0,
+        catches: 0,
+        exit: 0,
+        clean: 0,
+      }
+    })
+    this.chasers = m.spawns.map((s) => actor(s.kind, m.cells[s.id]))
+    this.actors = [...this.players, ...this.chasers]
+  }
+  get progress() {
+    const w = this.map.water
+    return Math.floor((100 * (this.grown + Number(!!w?.done))) / (this.map.total + Number(!!w)))
+  }
+  emit(type, a, id = -1) {
+    this.events.push([type, a.x, a.y, id])
+  }
+  credit(p) {
+    p.mechanics++
+    p.score += SCORE.mechanic
+  }
+  godMode() {
+    for (const p of this.players) {
+      p.god = !p.god
+      if (!p.god && blocked(this, p, p.x, p.y)) Object.assign(p, p.home, { vx: 0, vy: 0 })
+    }
+  }
+  restore(c, list) {
+    if (!c.required || c.grown) return
+    c.grown = c.channelConnected = true
+    c.since = this.tick
+    this.grown++
+    for (const p of list) {
+      p.cells++
+      if (list.length > 1) p.shared++
+      p.score += list.length > 1 ? SCORE.shared : SCORE.cell
+    }
+    this.emit('growth', c, c.i)
+    if (c.i % 5 === 1) this.emit('flower', c)
+  }
+  catchPlayer(p) {
+    if (!active(p) || p.immune || p.god || at(this.map, p).safe) return
+    p.dead = HZ
+    p.launch = 0
+    p.catches++
+    p.score += SCORE.catch
+    this.emit('catch', p)
+  }
+  enter(a, id) {
+    if (a.cooldown || a.tunnel) return
+    const m = this.map,
+      to = m.stumps[1 - m.stumps.indexOf(id)]
+    a.tunnel = TUNNEL
+    a.origin = id
+    a.to = to
+    a.next = -1
+    a.plan = null
+    if (a.kind === 'player' && !m.stumpUsed) {
+      this.credit(a)
+      m.stumpUsed = true
+    }
+    this.emit('tunnel', a, to)
+  }
+  timers(a) {
+    if (a.immune) a.immune--
+    if (a.cooldown) a.cooldown--
+    if (a.dead && !--a.dead) {
+      Object.assign(a, a.home, { vx: 0, vy: 0, angle: 0, immune: HZ * 2 })
+      this.emit('respawn', a)
+    }
+    if (a.tunnel && !--a.tunnel) {
+      const m = this.map,
+        c = m.cells[a.to],
+        out = m.cells[adjacent(m, c.i).find((i) => m.cells[i].walkable)]
+      a.cooldown = HZ
+      a.x = c.x
+      a.y = c.y
+      a.vx = (out.x - c.x) * 0.17
+      a.vy = (out.y - c.y) * 0.17
+      a.angle = Math.atan2(a.vx, -a.vy)
+      a.next = -1
+      if (a.kind === 'player') a.launch = 4
+      this.emit('respawn', a)
+    }
+  }
+  mechanisms() {
+    const m = this.map,
+      w = m.water,
+      s = m.scent,
+      b = m.bramble
+    commitLog(this)
+    if (b) {
+      const f = m.cells[b.from],
+        t = m.cells[b.to]
+      const close = this.actors.find((a) => active(a) && distance(a, f) < 0.84 && distance(a, t) < 1.1)
+      b.flex = Math.max(0, Math.min(1, b.flex + (close ? 0.34 : -0.11)))
+      const through = this.players.find((p) => active(p) && at(m, p).i === t.i && p.last === f.i)
+      if (!b.used && through) {
+        this.credit(through)
+        b.used = true
+      }
+    }
+    if (s?.cool) s.cool--
+    for (const p of this.players) {
+      if (!active(p)) continue
+      if (w && !w.active && distance(p, m.cells[w.ids[0]]) < 0.76) {
+        w.active = true
+        p.water++
+        p.score += SCORE.water
+        this.emit('water', m.cells[w.ids[0]])
+      }
+      if (s && !s.cool && distance(p, m.cells[s.id]) < 0.68) {
+        s.cool = HZ * 10
+        for (const a of this.chasers) if (distance(a, m.cells[s.id]) < 7) a.lured = this.tick + HZ * 3
+        this.emit('scent', m.cells[s.id])
+        if (!s.used) {
+          this.credit(p)
+          s.used = true
+        }
+      }
+      if (m.stumps?.includes(at(m, p).i) && distance(at(m, p), p) < 0.35) this.enter(p, at(m, p).i)
+    }
+    if (w?.active && !w.done) {
+      if (w.age++ % FLOW === 0) {
+        this.emit('flow', m.cells[w.ids[w.wet++]])
+        if (w.wet === w.ids.length) {
+          w.done = true
+          m.revision++
+          this.emit('flower', m.cells[w.gate])
+        }
+      }
+    }
+  }
+  finish() {
+    for (const p of this.players) {
+      p.clean = p.catches ? 0 : SCORE.clean
+      p.score += p.clean
+    }
+    const [a, b] = this.players
+    this.winner = !b || a.score === b.score ? -1 : a.score > b.score ? 0 : 1
+    if (this.winner >= 0) this.wins[this.winner]++
+    this.finished = true
+    this.emit('complete', a)
+  }
+  step(inputs = []) {
+    this.events.length = 0
+    if (this.finished) return
+    this.tick++
+    const m = this.map
+    if (this.freeze) {
+      this.freeze--
+      return
+    }
+    for (const a of this.actors) this.timers(a)
+    for (const [i, p] of this.players.entries()) {
+      if (!active(p)) continue
+      p.last = at(m, p).i
+      move(this, p, inputs[i])
+    }
+    // Resolve coverage after BOTH moves to avoid player-order bias.
+    for (const p of this.players) {
+      const c = at(m, p)
+      if (active(p) && c.required && !c.grown)
+        this.restore(
+          c,
+          this.players.filter((q) => active(q) && at(m, q) === c),
+        )
+    }
+    this.mechanisms()
+    if (
+      !this.bloom &&
+      this.grown === m.total &&
+      (!m.water || m.water.done) &&
+      this.paths.every((i) => m.cells[i].grown && m.cells[i].channelConnected)
+    ) {
+      this.bloom = 1
+      if (m.n === 1) this.freeze = 8
+      this.emit('bloom', m.cells[m.end])
+    } else if (this.bloom && !m.open && ++this.bloom >= BLOOM) {
+      m.open = true
+      this.emit('flower', m.cells[m.end])
+    }
+    for (const p of this.players)
+      if (active(p) && m.open && at(m, p).exit) {
+        p.exit =
+          SCORE.exit + (this.players.length === 2 && !this.players.some((q) => q.escaped) ? SCORE.first : 0)
+        p.score += p.exit
+        p.escaped = true
+        this.emit('flower', p)
+      }
+    for (const a of this.chasers) {
+      if (!active(a)) continue
+      chase(this, a)
+      if (!active(a)) continue
+      let alert = false
+      for (const p of this.players) {
+        if (!active(p) || p.god || at(m, p).safe) continue
+        const d = distance(a, p)
+        if (d < 2) alert = true
+        if (d < 0.56) this.catchPlayer(p)
+      }
+      if (!a.alert && alert) this.emit('alert', a)
+      a.alert = alert
+    }
+    if (this.players.every((p) => p.escaped)) this.finish()
+  }
+}
