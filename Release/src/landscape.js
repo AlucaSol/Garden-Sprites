@@ -5,8 +5,12 @@ const flowers = ['decor.flower.yellow', 'decor.flower.blue', 'decor.flower.pink'
 const playerFlowers = { [PINK]: 'decor.flower.pink', [BLUE]: 'decor.flower.blue' }
 const GROW_TICKS = 8
 
-// The backing canvas is never attached to the DOM. It uses the world's exact
-// pixel transform, so a whole frame of scenery is normally one unscaled blit.
+function pathKey(m, cell, grass) {
+  const key = grass ? 'tile.path.grass' : 'tile.path.dirt'
+  const variant = m.spec.mountain && (cell.i * 17 + cell.x * cell.y + m.seed) % 4
+  return variant ? key + '.' + variant : key
+}
+// The backing canvas uses the world transform so scenery needs one unscaled blit.
 export class Landscape {
   constructor(assets) {
     this.assets = assets
@@ -47,7 +51,7 @@ export class Landscape {
               v,
             })
         } else if (cell.wall) {
-          c.fillStyle = '#467f39'
+          c.fillStyle = m.spec.mountain ? '#bed1ed' : '#467f39'
           c.fillRect(x - 0.51, y - 0.51, 1.02, 1.02)
           const i = cell.i,
             sides = adjacent(m, i).filter((j) => m.cells[j].wall && !m.cells[j].lawn)
@@ -60,7 +64,7 @@ export class Landscape {
                 ? 'junction'
                 : 'end'
           this.walls.push({ x, y, i, key: 'wall.hedge.' + shape })
-        } else this.draw(cell.required ? 'tile.path.dirt' : 'tile.path.grass', x, y, 1.035)
+        } else this.draw(pathKey(m, cell, !cell.required), x, y, 1.035)
       }
     if (m.n === 1) this.draw('decor.pond', 5.29, 7.83, 2.96, 1.2)
     for (const cell of this.walls) this.staticHedge(cell)
@@ -68,7 +72,7 @@ export class Landscape {
   }
   staticHedge(cell) {
     const c = this.ctx
-    c.fillStyle = '#3f412750'
+    c.fillStyle = this.map.spec.mountain ? '#23366245' : '#3f412750'
     c.beginPath()
     c.ellipse(cell.x, cell.y + 0.098, 0.55, 0.536, 0, 0, 2 * Math.PI)
     c.fill()
@@ -96,7 +100,7 @@ export class Landscape {
     this.sharedReady = true
   }
   grow(cell, paired) {
-    const { ctx: c, map: m } = this
+    const c = this.ctx
     this.terrain[cell.i] = 2
     if (cell.i % 3 === 1) {
       const shared = paired && cell.growers === (PINK | BLUE)
@@ -109,26 +113,10 @@ export class Landscape {
     c.beginPath()
     c.rect(cell.x - 0.5075, cell.y - 0.5075, 1.015, 1.015)
     c.clip()
-    this.draw('tile.path.grass', cell.x, cell.y, 1.015)
+    this.draw(pathKey(this.map, cell, true), cell.x, cell.y, 1.015)
     for (const wall of this.walls)
       if (Math.abs(wall.x - cell.x) <= 1 && Math.abs(wall.y - cell.y) <= 1) this.staticHedge(wall)
     c.restore()
-    // Paint both halves of a newly completed connection, once.
-    for (const j of adjacent(m, cell.i)) {
-      const b = m.cells[j]
-      if (this.terrain[j] !== 2 && !b.safe && !b.exit) continue
-      const len = this.terrain[j] === 2 ? 1 : 0.52
-      c.lineCap = 'round'
-      c.beginPath()
-      c.moveTo(cell.x, cell.y)
-      c.lineTo(cell.x + (b.x - cell.x) * len, cell.y + (b.y - cell.y) * len)
-      c.lineWidth = 0.088
-      c.strokeStyle = '#478f47'
-      c.stroke()
-      c.lineWidth = 0.043
-      c.strokeStyle = '#81dcca'
-      c.stroke()
-    }
   }
   paint(g, world, t) {
     const { map: m } = g,
@@ -170,7 +158,7 @@ export class Landscape {
       c.beginPath()
       c.arc(cell.x, cell.y, 0.13 + (g.tick - cell.since) * 0.08, 0, 2 * Math.PI)
       c.clip()
-      draw('tile.path.grass', cell.x, cell.y, 1.02)
+      draw(pathKey(m, cell, true), cell.x, cell.y, 1.02)
       c.restore()
     }
     for (const f of this.decor) draw(f.key, f.x, f.y, 0.46, 0.46, Math.sin(t + f.v) * 0.13)

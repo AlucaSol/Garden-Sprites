@@ -1,5 +1,5 @@
 import { FAIRNESS as F } from './config.js'
-import { adjacent, distance, flood, neighbors, route } from './grid.js'
+import { adjacent, distance, flood, neighbors, route, waterBlocks } from './grid.js'
 import { hopOptions, zoneExits } from './raven.js'
 
 // Test each lasting topology independently. A moving log occupies both edge
@@ -111,13 +111,14 @@ function repair(m, branch, rand) {
 }
 
 // Verify the outside using the real movement graph. Every exterior tile
-// except a closed water gate must remain available from every enemy spawn.
+// except a closed gate or player-only bloom must remain available from every enemy spawn.
 // A reversible path around the only directed edge proves strong connectivity.
 function exteriorConnected(board) {
   const origin = board.spawns[0]?.id
   if (!origin) return false
   const seen = flood(board, origin, 'cat')
-  if (board.cells.some((c) => seen.has(c.i) !== !!(exterior(c) && available(board, c)))) return false
+  if (board.cells.some((c) => seen.has(c.i) !== !!(exterior(c) && !waterBlocks(board, c.i, 'cat'))))
+    return false
   const b = board.bramble
   return !b || route(board, b.to, b.from, 'cat').length > 0
 }

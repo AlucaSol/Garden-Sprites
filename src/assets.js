@@ -18,7 +18,9 @@ export class AssetManager {
         return {}
       }
     }
-    const [base, custom] = await Promise.all(['default', 'overrides'].map(read))
+    const [base, custom, alpine] = await Promise.all(['default', 'overrides', 'himalaya'].map(read))
+    for (const [key, item] of Object.entries(alpine))
+      base['himalaya.' + key] = { ...item, src: '../himalaya/' + item.src }
     await Promise.all(
       [...new Set([...Object.keys(base), ...Object.keys(custom)])].map(async (key) => {
         for (const [folder, entry] of [
@@ -51,10 +53,21 @@ export class AssetManager {
         this.get(key)
       }),
     )
+    this.garden = this.entries
+    this.himalaya = new Map(this.entries)
+    for (const [key, value] of this.entries)
+      if (key.startsWith('himalaya.')) this.himalaya.set(key.slice(9), value)
     this.revision++
     this.animatedTerrain = [...this.entries].some(
-      ([key, item]) => item.frames > 1 && /^(tile\.|wall\.|decor\.)/.test(key),
+      ([key, item]) => item.frames > 1 && /^(himalaya\.)?(tile\.|wall\.|decor\.)/.test(key),
     )
+  }
+  useWorld(mountain) {
+    const pack = mountain ? this.himalaya : this.garden
+    if (this.entries !== pack) {
+      this.entries = pack
+      this.revision++
+    }
   }
   get(key) {
     if (!this.entries.has(key)) {

@@ -29,7 +29,7 @@ function scene(n = 7) {
   }
   return { g, m, w, cell, put, visit, tick, draws }
 }
-test('hidden route draws only endpoints, including ponds, with ordinary movement and hose rules', () => {
+test('hidden route draws only endpoints, including ponds, with ordinary movement and growth rules', () => {
   for (const n of [7, 8]) {
     const { g, m, cell, w, put, draws } = scene(n)
     const keys = draws().map((c) => c[0])
@@ -98,8 +98,9 @@ test('source waits at gaps, then advances through each prelaid segment and opens
     assert.ok(w.done)
     assert.equal(m.revision, 1)
     for (const actor of g.actors) {
-      assert.ok(!blocked(g, actor, gate.x, gate.y))
-      assert.ok(neighbors(m, a.i, actor.kind).includes(w.gate))
+      const allowed = w.pond || actor.kind === 'player'
+      assert.equal(blocked(g, actor, gate.x, gate.y), !allowed)
+      assert.equal(neighbors(m, a.i, actor.kind).includes(w.gate), allowed)
     }
     tick(30)
     assert.ok(

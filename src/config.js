@@ -9,7 +9,7 @@ export const ENEMIES = {
   caterpillar: {
     role: 'scout',
     speed: 0.86,
-    chaseMultiplier: 1.6,//1.4
+    chaseMultiplier: 1.6, //1.4
     sight: 7,
     viewDegrees: 155,
     senseTicks: 3,
@@ -27,7 +27,7 @@ export const ENEMIES = {
     cycle: 210,
     firstHop: 3 * HZ,
     cooldown: 10 * HZ,
-    hopChance: 0.6,//0.17
+    hopChance: 0.6, //0.17
     prepare: 18,
     ascent: 9,
     perch: 5,
@@ -113,8 +113,70 @@ export const LEVEL_NAMES = [
   'Blackberry Way',
   'Honeywood',
   'The Royal Garden',
+  'Snowline',
+  'Prayer Flag Pass',
+  'Juniper Ridge',
+  'Glacier Basin',
+  'Yak Meadow',
+  'Sapphire Tarn',
+  'Marmot Hollow',
+  'Echo Gorge',
+  'Monal Crossing',
+  'Cloud Terrace',
+  'Copper Moraine',
+  'Hanging Valley',
+  'Pika Run',
+  'Moonstone Lake',
+  'Wind Carved Steps',
+  'Snow Lotus Vale',
+  'Amber Spires',
+  'Blue Poppy Pass',
+  'Thaw Creek',
+  'Icefall',
+  'Sky Monastery',
+  'Rhododendron Way',
+  'Crystal Col',
+  'Pangolin Path',
+  'Pinnacle Pool',
+  'Starfall Ledge',
+  'Sunrise Ridge',
+  'The Last Glacier',
+  'Above the Clouds',
+  'Roof of the World',
 ]
+export const GARDEN_LEVELS = 30
+export const LEVEL_COUNT = LEVEL_NAMES.length
 export function progression(n) {
+  if (n > GARDEN_LEVELS) {
+    const i = n - GARDEN_LEVELS - 1
+    // New seeds with late-garden mechanics throughout. Ramp from the last garden's pace.
+    const pairs = [
+      ['water', 'log'],
+      ['bramble', 'stump'],
+      ['scent', 'water'],
+      ['log', 'water'],
+      ['log', 'stump'],
+      ['water', 'bramble'],
+      ['scent', 'log'],
+      ['bramble', 'scent'],
+      ['stump', 'water'],
+      ['water', 'scent'],
+      ['log', 'bramble'],
+      ['stump', 'scent'],
+    ]
+    const base = progression(30)
+    const kinds = ['beetle', 'crow', 'cat', 'raven', 'caterpillar']
+    return {
+      mountain: true,
+      width: i < 10 ? 19 : 21,
+      height: 13,
+      families: pairs[i === 29 ? 0 : (i + Math.floor(i / 12)) % pairs.length],
+      enemies: [kinds[i % 5], kinds[(i + 1 + Math.floor(i / 10)) % 5], kinds[(i + 4) % 5]],
+      speed: base.speed * (1.05 + (0.1 * i) / 29),
+      delay: 0,
+      error: base.error * 0.75,
+    }
+  }
   const families =
     n < 4
       ? []

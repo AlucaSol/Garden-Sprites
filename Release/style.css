@@ -554,3 +554,243 @@ tr:last-child td {
     transition: none !important;
   }
 }
+#extras .fullscreen {
+  right: 5.45rem;
+}
+.screen-note {
+  right: 1rem;
+  top: 5.6rem;
+  background: #143c31ed;
+  color: white;
+  padding: 0.6rem 0.9rem;
+  border-radius: 1rem;
+}
+.touch-toggle {
+  justify-content: space-between;
+}
+.touch-toggle input {
+  width: 1.6rem;
+  height: 1.6rem;
+  accent-color: #508036;
+}
+.card .next-hint {
+  font-size: 0.85rem;
+  margin: 0.8rem 0 0;
+}
+.card .next-hint + .back {
+  margin-top: 0.55rem;
+}
+.worlds {
+  display: flex;
+  background: #dccba0;
+  border-radius: 3rem;
+  padding: 0.24rem;
+  gap: 0.24rem;
+  margin: 0 auto 1rem;
+  width: min(100%, 22rem);
+}
+.worlds button {
+  flex: 1;
+  border-radius: 2rem;
+  min-height: 2.35rem;
+}
+.worlds [aria-pressed='true'] {
+  background: #417347;
+  color: white;
+}
+.worlds button:last-child[aria-pressed='true'] {
+  background: #325587;
+}
+.mountains .level {
+  background: linear-gradient(#fff, #d8e7fc);
+  border-color: #345477;
+  box-shadow:
+    0 0.19rem #456284,
+    inset 0 -0.19rem #a4bfdf;
+  color: #254568;
+}
+.mountains .chosen {
+  background: #426ea1;
+  color: white;
+}
+#garden {
+  --rail: clamp(142px, 14.4vw, 256px);
+  grid-template-columns: minmax(0, 1fr) var(--rail);
+}
+#garden.mountain {
+  background: #dfedff;
+}
+.mountain aside {
+  border-color: #344c70;
+  background: linear-gradient(#f7fcff, #d5e6f9);
+  box-shadow: inset 0.22rem 0 #aac9e6;
+  color: #293d69;
+  --muted: #425c7e;
+}
+.mountain .player {
+  border-color: #acc5e2;
+}
+.mountain meter::-webkit-meter-optimum-value {
+  background: #149e92;
+}
+#overlay {
+  position: absolute;
+  inset: 0 var(--rail) 0 0;
+  pointer-events: none;
+  display: grid;
+  place-items: center;
+}
+#countdown {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  width: clamp(80px, 14vmin, 132px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  border: 0.28rem solid #fff8d8;
+  background: #164935ed;
+  box-shadow:
+    0 4px 0 #19312c88,
+    0 10px 30px #18343555;
+  font-size: clamp(42px, 8vmin, 76px);
+  color: white;
+  font-weight: 900;
+}
+.mountain #countdown {
+  background: #2a4275ee;
+}
+#countdown.go {
+  font-size: clamp(32px, 5.4vmin, 52px);
+  color: #ecff80;
+}
+.pad {
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  pointer-events: auto;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  width: min(45%, clamp(138px, 23vmin, 218px));
+  aspect-ratio: 1;
+  gap: 2px;
+  opacity: 0.41;
+}
+.pad-0 {
+  left: max(12px, env(safe-area-inset-left));
+}
+.pad-1 {
+  right: 12px;
+}
+.pad button {
+  padding: 16%;
+  color: white;
+  background: #361c35da;
+  border: 2px solid white;
+  border-radius: 28%;
+  touch-action: none;
+  display: grid;
+  place-items: center;
+  box-shadow: 0 1px 4px #1420348c;
+}
+.pad-1 button {
+  background: #14285dee;
+}
+.pad button svg {
+  width: 100%;
+  pointer-events: none;
+}
+.pad button[data-dir='0'] {
+  grid-area: 1/2;
+}
+.pad button[data-dir='1'] {
+  grid-area: 2/1;
+}
+.pad button[data-dir='2'] {
+  grid-area: 2/3;
+}
+.pad button[data-dir='3'] {
+  grid-area: 3/2;
+}
+.pad [data-dir='1'] svg {
+  transform: rotate(-90deg);
+}
+.pad [data-dir='2'] svg {
+  transform: rotate(90deg);
+}
+.pad [data-dir='3'] svg {
+  transform: rotate(180deg);
+}
+.pad button:not(:disabled):hover,
+.pad button:not(:disabled):active {
+  transform: none;
+}
+.pad:has(.pressed) {
+  opacity: 0.6;
+}
+.pad button.pressed {
+  background: #006855;
+}
+#garden:has(+ #menu.overlay:not([hidden])) #overlay {
+  display: none;
+}
+@media (max-width: 740px) {
+  #garden {
+    --rail: 112px;
+  }
+  #extras .fullscreen {
+    right: 4.35rem;
+  }
+  .levels {
+    gap: 0.35rem;
+  }
+  .level {
+    font-size: 0.88rem;
+  }
+}
+@media (orientation: portrait) and (max-aspect-ratio: 9/10) {
+  #garden {
+    --rail: 0px;
+    grid-template-columns: 100%;
+    grid-template-rows: minmax(0, 1fr) auto;
+  }
+  #overlay {
+    bottom: 8rem;
+  }
+  aside {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-around;
+    padding: 0.55rem;
+    gap: 0.45rem;
+    border: 0;
+    min-height: 8rem;
+    font-size: 0.8rem;
+  }
+  aside h2 {
+    font-size: 1rem;
+  }
+  aside .progress,
+  .player strong {
+    font-size: 1.12rem;
+  }
+  .player {
+    padding: 0;
+    border: 0;
+  }
+  .player img {
+    width: 2.3rem;
+  }
+  aside footer {
+    margin: 0;
+  }
+  aside label {
+    margin: 0.2rem auto 0.5rem;
+    max-width: 7rem;
+  }
+  aside button.btn {
+    font-size: 0.88rem;
+  }
+}

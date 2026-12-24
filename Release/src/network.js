@@ -1,3 +1,4 @@
+import { HZ, LEVEL_COUNT } from './config.js'
 import { Game } from './game.js'
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -45,6 +46,7 @@ export function snapshot(g, roundId, paused) {
     n: m.n,
     seed: m.seed,
     t: g.tick,
+    countdown: g.countdown || 0,
     paused,
     bits,
     b: g.bloom,
@@ -78,8 +80,11 @@ export class Replica {
     if (
       !Number.isInteger(s.n) ||
       s.n < 1 ||
-      s.n > 30 ||
+      s.n > LEVEL_COUNT ||
       !Number.isSafeInteger(s.t) ||
+      !Number.isInteger(s.countdown) ||
+      s.countdown < 0 ||
+      s.countdown > 3 * HZ ||
       !Number.isSafeInteger(s.roundId) ||
       (s.done && ![-1, 0, 1].includes(s.winner)) ||
       !Array.isArray(s.wins) ||
@@ -117,7 +122,14 @@ export class Replica {
       s.bits.length !== Math.ceil(g.paths.length / 16)
     )
       return false
-    Object.assign(g, { tick: s.t, bloom: s.b, wins: s.wins, winner: s.winner, finished: s.done })
+    Object.assign(g, {
+      tick: s.t,
+      countdown: s.countdown,
+      bloom: s.b,
+      wins: s.wins,
+      winner: s.winner,
+      finished: s.done,
+    })
     if (m.water) {
       if (!Array.isArray(s.water) || s.water.length !== 4 || !s.water.every(Number.isSafeInteger))
         return false

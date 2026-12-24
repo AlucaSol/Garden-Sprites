@@ -3,7 +3,8 @@ import { AudioGarden } from './sound.js'
 import { Renderer } from './render.js'
 import { Controls } from './input.js'
 import { Game } from './game.js'
-import { HZ, UNLOCK_ALL, LEVEL_NAMES } from './config.js'
+import { fullscreen } from './device.js'
+import { HZ, LEVEL_COUNT, UNLOCK_ALL, LEVEL_NAMES } from './config.js'
 import { Room, Replica, RemoteInput, snapshot, sanitize } from './network.js'
 import {
   $,
@@ -42,7 +43,7 @@ let remote = new RemoteInput(),
   lastRemote = 0,
   lastInput = '',
   lastSent = 0
-const maxLevel = () => (debug || UNLOCK_ALL ? 30 : data.unlocked)
+const maxLevel = () => (debug || UNLOCK_ALL ? LEVEL_COUNT : data.unlocked)
 const guest = () => room && !room.host
 // Opt in on a particular device with ?perf=1. No timers or extra DOM in normal play.
 const meter =
@@ -60,6 +61,7 @@ let frames = 0,
   lastUI = -1,
   lastMethod = ''
 const controls = new Controls((code) => {
+  if (code === 'Next' && ui.name === 'results' && !guest()) $('#panel [data-cmd=next]')?.click()
   if (code === 'Escape') {
     if (ui.name === 'play') pause()
     else if (ui.name === 'pause') resume()
@@ -78,9 +80,11 @@ function home() {
   room?.close()
   room = null
   game = null
+  assets.useWorld(false)
+  controls.touch.clear()
   controls.enabled = false
   paused = false
-  if (level > maxLevel()) level = data.selected
+  if (ui.name === 'results' || level > maxLevel()) level = data.selected
   ui.home(debug, data.master)
 }
 function panel(name, title, content, icon, wide = false) {
@@ -93,7 +97,10 @@ function launch() {
   lastUI = -1
   controls.enabled = true
   controls.keys.clear()
-  ui.board(game, room, data.master)
+  controls.touch.clear()
+  assets.useWorld(!!game.map.spec.mountain)
+  ui.board(game, room, data.master, data.touch)
+  ui.countdown(game)
   ui.update(game, room, controls.method, debug)
   render.render(game, 0.016, controls.method)
 }
@@ -102,6 +109,9 @@ function newRound(n, count = 2, wins = [0, 0]) {
   level = n
   roundId++
   game = new Game(n, count, wins)
+  game.countdown = count === 2 ? 3 * HZ : 0 // Wait outside simulation time so scores and enemy timers start at GO.
+  acc = 0
+  prev = performance.now()
   remote.axes = [0, 0]
   launch()
   sync()
@@ -116,7 +126,7 @@ function showPause() {
     'Game paused',
     stack(
       (guest() ? '<p>Waiting for the host to resume.</p>' : primary('resume', 'Resume')) +
-        btn('volume', 'Volume') +
+        btn('volume', 'Settings') +
         (guest() ? '' : btn('restart', 'Restart Level')) +
         btn('home', 'Return to Menu'),
     ),
@@ -149,8 +159,8 @@ function finish() {
     score: Math.max(best.score ?? -Infinity, score),
     time: Math.min(best.time ?? Infinity, game.tick),
   }
-  if (n === data.unlocked) data.unlocked = Math.min(30, n + 1)
-  if (n <= data.unlocked) data.selected = Math.min(30, n + 1, data.unlocked)
+  if (n === data.unlocked) data.unlocked = Math.min(LEVEL_COUNT, n + 1)
+  if (n <= data.unlocked) data.selected = Math.min(LEVEL_COUNT, n + 1, data.unlocked)
   save(data)
   ui.screen('results', results(game, data.best[key], guest()), true, true)
 }
@@ -162,7 +172,9 @@ function local() {
       levelName(level) +
       '</p>' +
       stack(primary('solo', 'One Player', 'solo') + btn('duo', 'Two Players', 'duo')) +
-      '<p>WASD or controller · Arrow keys for Gardener 2</p>' +
+      (data.touch
+        ? '<p>Touch the left pad for Gardener 1 and the right pad for Gardener 2.</p>'
+        : '<p>WASD or controller · Arrow keys for Gardener 2</p>') +
       back(),
     'local',
   )
@@ -184,7 +196,7 @@ function online() {
   panel(
     'online',
     'Online Garden',
-    '<p>Play together from two computers.</p>' +
+    '<p>Play together from two devices.</p>' +
       stack(primary('host', 'Host Room') + btn('join', 'Join Room')) +
       back(),
     'online',
@@ -280,7 +292,7 @@ function receive(msg) {
     if (msg.type === 'pause' && !paused) pause()
     return
   }
-  if (msg.type === 'level' && !game && Number.isInteger(msg.n) && msg.n >= 1 && msg.n <= 30) {
+  if (msg.type === 'level' && !game && Number.isInteger(msg.n) && msg.n >= 1 && msg.n <= LEVEL_COUNT) {
     level = msg.n
     ready = false
     lobby()
@@ -322,13 +334,18 @@ const actions = {
   levels,
   pause,
   resume,
+  fullscreen,
+  world: (el) => {
+    changeLevel(Number(el.dataset.value))
+    levels()
+  },
   level: (el) => {
     changeLevel(Number(el.dataset.value))
     levels()
   },
   settings: () => panel('settings', 'Settings', sliders(data) + back(), 'settings'),
   help: () => panel('help', 'How to Play', howTo(), 'help', true),
-  volume: () => panel('volume', 'Volume', sliders(data) + back('pauseMenu'), 'sound'),
+  volume: () => panel('volume', 'Settings', sliders(data) + back('pauseMenu'), 'sound'),
   pauseMenu: showPause,
   solo: () => newRound(level, 1),
   duo: () => newRound(level),
@@ -410,6 +427,10 @@ document.addEventListener('input', ({ target: el }) => {
     room.send({ type: 'level', n: level })
     lobby()
   }
+  if (el.id === 'touch') {
+    data.touch = el.checked
+    save(data)
+  }
   if (el.dataset.volume) {
     data[el.dataset.volume] = Number(el.value)
     if (el.nextElementSibling) el.nextElementSibling.value = el.value
@@ -442,6 +463,11 @@ function frame(now) {
       acc += dt
       while (acc >= 1 / HZ && !game.finished) {
         acc -= 1 / HZ
+        if (game.countdown > 0) {
+          game.countdown--
+          if (room && game.countdown % 2 === 0) sync()
+          continue
+        }
         if (room) axes[1] = now - lastRemote < 1000 ? remote.axes : [0, 0]
         const before = meter && performance.now()
         game.step(axes)
@@ -458,6 +484,7 @@ function frame(now) {
       }
     }
     const start = meter && performance.now()
+    ui.countdown(game)
     render.render(game, dt, controls.method)
     if (meter) {
       drawTime += performance.now() - start

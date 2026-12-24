@@ -12,13 +12,17 @@ export function logBlocks(log, a, b, vertical = log.vertical) {
     j = log.ids.indexOf(b)
   return i >= 0 && j >= 0 && (i ^ j) === (vertical ? 1 : 2)
 }
+export function waterBlocks(m, id, kind) {
+  const w = m.water
+  return w?.gate === id && (!w.done || (!w.pond && kind !== 'player'))
+}
 export function canCross(m, i, j, kind = 'player', opened = m.open) {
   const c = m.cells[j]
   if (!c?.walkable || (c.exit && !opened) || (kind !== 'player' && (c.safe || c.exit))) return false
   // The curtain, not the zone label, cuts the physical graph. Validation can
   // therefore detect a mislabeled zone with a missing or bypassed curtain.
   if (kind !== 'player' && m.cells[i].gates?.includes(j)) return false
-  if (m.water && !m.water.done && j === m.water.gate) return false
+  if (waterBlocks(m, j, kind)) return false
   if (m.bramble && m.bramble.to === i && m.bramble.from === j) return false
   const l = m.log
   return !l || !(logBlocks(l, i, j) || (l.turn && logBlocks(l, i, j, !l.vertical)))

@@ -6,7 +6,7 @@ import { boards, branches } from '../src/fairness.js'
 import { flood, route } from '../src/grid.js'
 import { zoneExits, hopOptions } from '../src/raven.js'
 
-const count = Number(process.argv[2] || 580)
+const count = Number(process.argv[2] || 590)
 const stats = {
   mazes: 0,
   states: 0,
@@ -25,8 +25,8 @@ const stats = {
 }
 const timings = []
 for (let k = 0; k < count; k++) {
-  const level = 2 + (k % 29)
-  const seed = k < 29 ? 31063 * level : 17 + k * 7919
+  const level = 2 + (k % 59)
+  const seed = k < 59 ? 31063 * level : 17 + k * 7919
   const start = performance.now()
   const m = generate(level, seed)
   timings.push(performance.now() - start)

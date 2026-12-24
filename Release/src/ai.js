@@ -1,5 +1,5 @@
 import { ENEMIES } from './config.js'
-import { active, at, canCross, distance, neighbors, route } from './grid.js'
+import { active, at, canCross, distance, neighbors, route, waterBlocks } from './grid.js'
 
 // Walk the exact centre-to-centre sight ray through the grid (cell edges lie
 // at half integers). At a corner both axes must be clear. No diagonal peeking.
@@ -43,7 +43,15 @@ export function sees(m, a, p) {
 }
 const eligible = (g, a, p) => {
   const cell = at(g.map, p)
-  return active(p) && !p.god && !cell.wall && !cell.safe && !cell.exit && cell.zone === at(g.map, a).zone
+  return (
+    active(p) &&
+    !p.god &&
+    !cell.wall &&
+    !cell.safe &&
+    !cell.exit &&
+    !waterBlocks(g.map, cell.i, a.kind) &&
+    cell.zone === at(g.map, a).zone
+  )
 }
 
 // Nothing outside this sensor supplies a current player position to the scout.
@@ -69,7 +77,7 @@ export function sense(g, a) {
     }
     a.target = target
     a.lastSeen = at(g.map, g.players[target]).i
-    a.memoryUntil = g.tick + s.memoryTicks
+    a.memoryUntil = g.tick + s.memoryTicks * (g.map.spec.mountain ? 1.2 : 1)
     a.boostUntil = g.tick + s.boostTicks
     a.state = 'chasing'
   } else if (a.memoryUntil > g.tick) {
@@ -156,7 +164,7 @@ export function decide(g, a) {
   if (profile.role === 'raven' && g.tick % profile.cycle < profile.leaderTicks)
     t = targets.sort((p, q) => q.score - p.score)[0]
   let id = at(m, t).i
-  if (profile.role === 'predict' && g.rand() < profile.predictChance) {
+  if (profile.role === 'predict' && g.rand() < profile.predictChance * (m.spec.mountain ? 1.2 : 1)) {
     let d = Math.abs(t.vx) > Math.abs(t.vy) ? Math.sign(t.vx) : m.w * Math.sign(t.vy)
     for (let k = 0; k < 4 && d && canCross(m, id, id + d, a.kind); k++) {
       const prev = id

@@ -1,7 +1,7 @@
 import { ENEMIES, SPEED, HZ, RADIUS, TURN, GAIT } from './config.js'
 import { decide, sense, wander } from './ai.js'
 import { advanceHop, considerHop, seekExit } from './raven.js'
-import { active, at, clamp, distance, neighbors, route, bug, canCross } from './grid.js'
+import { active, at, clamp, distance, neighbors, route, bug, canCross, waterBlocks } from './grid.js'
 
 export function actor(kind, c) {
   return {
@@ -80,7 +80,7 @@ export function blocked(g, a, x, y, permitPush = false) {
       if (
         (c.wall ||
           (c.exit && !m.open) ||
-          (m.water && !m.water.done && m.water.gate === c.i) ||
+          waterBlocks(m, c.i, a.kind) ||
           (a.kind !== 'player' && (c.safe || c.exit || c.zone !== at(m, a).zone))) &&
         touches(x, y, c, 0.5, 0.5)
       )

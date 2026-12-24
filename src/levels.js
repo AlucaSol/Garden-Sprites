@@ -1,4 +1,4 @@
-import { progression } from './config.js'
+import { LEVEL_COUNT, progression } from './config.js'
 import { adjacent, distance, flood, route, neighbors } from './grid.js'
 import { refine, validateFairness } from './fairness.js'
 
@@ -86,7 +86,11 @@ function build(n, seed) {
     }
     // Break a few interior walls, preferring a loop to a long dead end.
     const gaps = cells.filter((c) => c.wall && c.x && c.y && c.x < w - 1 && c.y < h - 1 && (c.x + c.y) % 2)
-    for (let k = 0; k < Math.min(gaps.length, 3 + Math.floor(n * 0.47)); k++) {
+    for (
+      let k = 0;
+      k < Math.min(gaps.length, 3 + Math.floor((spec.mountain ? 20 + (n % 11) : n) * 0.47));
+      k++
+    ) {
       const idx = Math.floor(rand() * gaps.length)
       carve(gaps.splice(idx, 1)[0].i)
     }
@@ -238,7 +242,8 @@ export function validate(m) {
   return m.n === 1 || validateFairness(m)
 }
 export function generate(n, seed = 31063 * n) {
-  if (!Number.isInteger(n) || n < 1 || n > 30) throw new RangeError('Choose a level from 1 to 30')
+  if (!Number.isInteger(n) || n < 1 || n > LEVEL_COUNT)
+    throw new RangeError('Choose a level from 1 to ' + LEVEL_COUNT)
   for (let k = 0; k < 500; k++) {
     const m = build(n, seed + k)
     if (validate(m)) return m

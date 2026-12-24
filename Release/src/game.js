@@ -1,6 +1,6 @@
 import { HZ, SCORE, BLOOM, FLOW, TUNNEL } from './config.js'
 import { generate, random } from './levels.js'
-import { at, distance, adjacent } from './grid.js'
+import { at, distance, adjacent, waterBlocks } from './grid.js'
 import { actor, active, move, chase, commitLog, blocked } from './motion.js'
 import { grounded } from './raven.js'
 import { gardeners } from './gardeners.js'
@@ -244,7 +244,14 @@ export class Game {
       if (!active(a) || !grounded(a, this.tick)) continue
       let alert = false
       for (const p of this.players) {
-        if (!active(p) || p.god || at(m, p).safe || at(m, p).zone !== at(m, a).zone) continue
+        if (
+          !active(p) ||
+          p.god ||
+          at(m, p).safe ||
+          waterBlocks(m, at(m, p).i, a.kind) ||
+          at(m, p).zone !== at(m, a).zone
+        )
+          continue
         const d = distance(a, p)
         if (d < 2) alert = true
         if (d < 0.56) this.catchPlayer(p)

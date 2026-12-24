@@ -27,7 +27,7 @@ test('routing counts corners, preserves short ends and evaluates every persisten
     branches(tutorial)[0].length > distance(tutorial.cells[tutorial.start], tutorial.cells[tutorial.end]),
   )
   let ends = 0
-  for (let level = 2; level <= 30; level++) {
+  for (let level = 2; level <= 60; level++) {
     const m = generate(level)
     for (const board of boards(m))
       for (const branch of branches(board)) {
@@ -161,7 +161,7 @@ test('scout wander choices are independent of unseen player locations', () => {
   assert.ok(visited.size > 7)
 })
 test('every hop is a straight two-edge crossing over a real hedge with a legal return', () => {
-  for (let n = 2; n <= 30; n++) {
+  for (let n = 2; n <= 60; n++) {
     const m = generate(n)
     for (const c of m.cells)
       for (const h of hopOptions(m, c.i)) {

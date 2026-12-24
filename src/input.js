@@ -1,9 +1,20 @@
+import { TouchPads } from './device.js'
 export class Controls {
   keys = new Set()
   method = 'WASD'
   constructor(onCommand) {
+    this.touch = new TouchPads(document.querySelector('#pads'))
     window.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey || e.target.matches('input:not([type=range]), select')) return
+      if (
+        e.code === 'Space' &&
+        document.querySelector('#panel [data-cmd=next]') &&
+        !document.querySelector('#menu').hidden
+      ) {
+        e.preventDefault()
+        if (!e.repeat) onCommand('Next')
+        return
+      }
       if (!this.enabled && e.code !== 'Escape') return
       if (
         ![
@@ -35,9 +46,15 @@ export class Controls {
     const button = (i) => Number(!!pad?.buttons[i]?.pressed)
     const stick = (i) => (Math.abs(pad?.axes[i]) > 0.24 ? pad.axes[i] : 0)
     const axes = [button(15) - button(14) || stick(0), button(13) - button(12) || stick(1)]
+    const [left, right] = this.touch.axes
+    if (left[0] || left[1]) {
+      this.method = 'Touch'
+      return online ? [left] : [left, right[0] || right[1] ? right : arrows]
+    }
+    if (this.method === 'Touch') this.method = 'WASD'
     if (!online) {
       this.method = pad ? 'Controller' : 'WASD'
-      return [pad ? axes : wasd, arrows]
+      return [pad ? axes : wasd, right[0] || right[1] ? right : arrows]
     }
     if (axes.some(Boolean)) this.method = 'Controller'
     else if (arrows.some(Boolean)) this.method = 'Arrows'

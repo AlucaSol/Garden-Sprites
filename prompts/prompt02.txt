@@ -1,0 +1,25 @@
+Currently, each player leaves behind a thin blue line for each dirt patch that they cover.
+Please remove this. There are some levels that contain reticulation, where thicker water pipes are laid between a water stop and a feature, namely an impassable hedge or a pond. Connecting these features to the water source makes them passable, ie. the pond becomes a pond with stepping stones, and the hedges bloom and grow into a passable hedge.
+I'd like these thicker water features to remain in the game. It is only the thin blue line that drops on every sqhare that I'd like to be removed.
+
+Secondly, the hedges that bloom after being watered, are passable by both players and enemies. I'd like them to become similar to the hedges that are placed at the player start position - namely, that they can be passed by the players only, and not the enemies.
+
+I'd like a simple fullscreen icon button on the main menu, that attempts to fullscreen the game, similar to F11 functionality. This game will be run on different devices and OS, so it should attempt only, and fail safe if required.
+
+The space bar should work as a button that presses 'next level' on the between level menu screen. This is to stop the requirement of swapping between keyhboard control and mouse control.
+This game can also run on tablets and ipads, so I'd also like the buttons to be clickable with a screen tap, as well as a mouse click.
+
+There should be a 3 second countdown before each level starts, when playing multiplayer (online and local). This is to give each player a chance to prepare their fingers over the keyboard - it also stops one player from getting a head start by being the one who presses the space bar whilst the other player is not ready.
+A little countdown circle in the center of the screen, stating 3...2...1...GO!
+
+I'd like the game to attempt to determine whether the game is being run on a tablet or ipad. If the game decides that the game is running on a tablet or ipad, there should be a faint overlay of the directional keys in the bottom left of the screen (for player 1) and the bottom right of the screen (for player 2). They should be see through, as they will overlay part of the maze and should have minimal impact on the game.
+Screen overlay buttons should have a toggle in the settings/menu, so that the player can turn them on or off for their device, but I'd still like the initial page load to attempt to automate this requirement, if possible.
+
+Attached is a screenshot of the current game. It is garden themed. All of the current levels are in the garden world. I'd like there to be a second 'world' to the game that unlocks once all of the garden levels have been completed.
+This new world should be Himalayan mountains. The mechanics of this new world will be the same as the garden world, initially, it is essentially just a reskin of the garden world.
+Please create a new sprite set for the himalayan world. The players should be wearing clothing for cold weather. The enemies should have the same mechanics as the current, but they are different creatures. I'd like different hedges and floor tiles. The hedges should be rocks and cliff ledges, instead of hedges. The plants that grow should be of a different style.
+
+Please create 30 new levels for this himalayan world, which will appear in the level select menu only after they have been unlocked. There is no need to create simple or tutorial levels for the himalayan world, as the garden world will have taught the players how to play already.
+I'd like the enemies to be a percentage faster and smarter than the garden world enemies.
+
+Within the references folder is HimalayanMountainsMockup.png. Please take ideas from this as an example of how the art style could look. This map is not definitive, simply a suggestion of art direction. Please create all required art assets for this himalayan world.

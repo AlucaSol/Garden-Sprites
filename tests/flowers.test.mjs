@@ -8,7 +8,10 @@ import { Replica, snapshot } from '../src/network.js'
 // Run the normal growth queue with a recording canvas in place of the DOM.
 function landscape(g) {
   const noop = () => {}
-  const ctx = new Proxy({}, { get: () => noop })
+  const ctx = new Proxy(
+    {},
+    { get: (_, name) => (name === 'stroke' ? () => assert.fail('Unexpected water trail') : noop) },
+  )
   const canvas = { width: 640, height: 480, getContext: () => ctx }
   const calls = []
   const paint = (...args) => calls.push(args)
