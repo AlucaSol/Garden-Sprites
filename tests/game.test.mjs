@@ -18,8 +18,8 @@ const clear = (g) => {
 }
 const growAll = (g) => g.paths.forEach((id) => g.restore(g.map.cells[id], [g.players[0]]))
 
-test('exactly 150 deterministic, validated layouts', () => {
-  for (let n = 1; n <= 150; n++) {
+test('exactly 180 deterministic, validated layouts', () => {
+  for (let n = 1; n <= 180; n++) {
     const m = generate(n)
     assert.ok(validate(m))
     assert.deepEqual(m, generate(n))
@@ -31,7 +31,7 @@ test('exactly 150 deterministic, validated layouts', () => {
     )
     assert.ok(!m.cells.some((c) => c.required && (c.lawn || c.wall || !c.walkable)))
   }
-  assert.throws(() => generate(151))
+  assert.throws(() => generate(181))
   assert.throws(() => generate(0))
 })
 test('validation rejects overlapping, inaccessible and malformed objectives', () => {
@@ -342,7 +342,7 @@ test('exact contact at the outer edge stays inside the grid', () => {
   assert.ok(blocked(g, p, p.x, g.map.h - 0.5 - RADIUS + 0.001))
 })
 test('two gardeners and live chasers stay inside valid cells under sustained random input', () => {
-  for (let level = 2; level <= 150; level++) {
+  for (let level = 2; level <= 180; level++) {
     const g = new Game(level, 2)
     let inputs
     for (let tick = 0; tick < 3000; tick++) {
@@ -351,6 +351,15 @@ test('two gardeners and live chasers stay inside valid cells under sustained ran
       g.step(inputs)
       for (const a of g.actors)
         if (active(a)) {
+          if (a.kind === 'bat') {
+            assert.ok(at(g.map, a))
+            if (a.state === 'resting') assert.ok(at(g.map, a).wall)
+            continue
+          }
+          if (a.spin) {
+            assert.ok(g.map.castle.spinners.includes(a.spin.door))
+            continue
+          }
           if (a.hop && a.state !== 'prepare') {
             assert.equal(a.kind, 'raven')
             const { from, hedge, to } = a.hop

@@ -3,7 +3,8 @@ import { generate, random } from './levels.js'
 import { at, distance, adjacent, waterBlocks } from './grid.js'
 import { actor, active, move, chase, commitLog, blocked } from './motion.js'
 import { grounded } from './raven.js'
-import {rememberFloor,triggerPlates} from './pyramids.js'
+import { roll } from './keep.js'
+import { rememberFloor, triggerPlates } from './pyramids.js'
 import { advanceTide } from './tide.js'
 import { advanceRays } from './ray.js'
 import { gardeners } from './gardeners.js'
@@ -36,7 +37,13 @@ export class Game {
         clean: 0,
       }
     })
-    this.chasers = m.spawns.map((s) => actor(s.kind, m.cells[s.id]))
+    this.chasers = m.spawns.map((s) => {
+      const a = actor(s.kind, m.cells[s.id])
+      if (s.loop) Object.assign(a, { loop: s.loop, index: s.loop.indexOf(s.id), state: 'patrolling' })
+      if (s.kind === 'bat')
+        Object.assign(a, { state: 'resting', wait: 4 * HZ + Math.floor(this.rand() * (4 * HZ + 1)) })
+      return a
+    })
     this.actors = [...this.players, ...this.chasers]
   }
   get progress() {
@@ -77,6 +84,7 @@ export class Game {
   }
   catchPlayer(p, flooded = false) {
     if (!active(p) || (p.immune && !flooded) || p.god || at(this.map, p).safe) return
+    if (p.spin) p.spin = null
     p.dead = HZ
     p.launch = 0
     p.catches++
@@ -99,10 +107,11 @@ export class Game {
     this.emit('tunnel', a, to)
   }
   timers(a) {
-    if(a.stun&&!--a.stun)a.state='walking'
+    if (a.stun && !--a.stun) a.state = 'walking'
     if (a.immune) a.immune--
     if (a.cooldown) a.cooldown--
     if (a.dead && !--a.dead) {
+      if (a.squashed) a.squashed = false
       Object.assign(a, a.home, { vx: 0, vy: 0, angle: 0, immune: HZ * 2 })
       this.emit('respawn', a)
     }
@@ -210,15 +219,15 @@ export class Game {
     }
     for (const a of this.actors) this.timers(a)
     if (m.tide) advanceTide(this)
-    if(m.temple)for(const a of this.actors)rememberFloor(m,a)
+    if (m.temple) for (const a of this.actors) rememberFloor(m, a)
     for (const [i, p] of this.players.entries()) {
       if (!active(p)) continue
       p.last = at(m, p).i
       move(this, p, inputs[i])
     }
     // All feet arrive before a plate can change the board under another actor.
-    if(m.temple){
-      for(const a of this.chasers)if(active(a))chase(this,a)
+    if (m.temple) {
+      for (const a of this.chasers) if (active(a)) chase(this, a)
       triggerPlates(this)
     }
     // Resolve coverage after BOTH moves to avoid player-order bias.
@@ -252,17 +261,21 @@ export class Game {
         p.escaped = true
         this.emit('flower', p)
       }
+    if (m.castle) roll(this)
     if (this.rays.length) advanceRays(this)
     for (const a of this.chasers) {
       if (!active(a)) continue
-      if(!m.temple)chase(this, a)
-      if (a.shifted===this.tick || !active(a) || !grounded(a, this.tick)) continue
+      if (!m.temple) chase(this, a)
+      if (a.kind === 'bat' && a.state === 'resting') continue
+      if (a.shifted === this.tick || !active(a) || !grounded(a, this.tick)) continue
       let alert = false
       for (const p of this.players) {
         if (
-          !active(p) || p.shifted===this.tick ||
+          !active(p) ||
+          p.shifted === this.tick ||
           p.god ||
           at(m, p).safe ||
+          (m.castle && (at(m, p).zone || p.spin)) ||
           waterBlocks(m, at(m, p).i, a.kind) ||
           at(m, p).zone !== at(m, a).zone
         )

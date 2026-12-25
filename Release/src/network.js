@@ -1,4 +1,5 @@
 import { HZ, LEVEL_COUNT } from './config.js'
+import { setWalls, STUN } from './pyramids.js'
 import { setTide } from './tide.js'
 import { Game } from './game.js'
 
@@ -65,6 +66,16 @@ export function snapshot(g, roundId, paused) {
       a.alertUntil || 0,
       ...(a.hop ? [a.hop.from, a.hop.hedge, a.hop.to, a.hop.start] : []),
     ]),
+    castle: m.castle && {
+      turns: m.castle.spinners.map((d) => d.started),
+      crushed: g.players.map((p) => !!p.squashed),
+    },
+    temple: m.temple && {
+      flipped: m.temple.flipped,
+      changedAt: m.temple.changedAt,
+      plates: m.temple.plates.map((p) => [p.last, p.held]),
+      stun: g.chasers.map((a) => a.stun || 0),
+    },
     tide: m.tide && g.chasers.map((a) => [a.sunk ?? null, a.returning ?? null]),
     log: m.log,
     // Pivot geometry and linkage come from the shared maze seed.
@@ -140,6 +151,42 @@ export class Replica {
       s.bits.length !== Math.ceil(g.paths.length / 16)
     )
       return false
+    if (m.castle) {
+      const castle = s.castle
+      if (
+        !Array.isArray(castle?.turns) ||
+        castle.turns.length !== m.castle.spinners.length ||
+        !castle.turns.every((t) => t === null || (Number.isSafeInteger(t) && t >= 0 && t <= s.t)) ||
+        !Array.isArray(castle.crushed) ||
+        castle.crushed.length !== 2 ||
+        !castle.crushed.every((v) => typeof v === 'boolean')
+      )
+        return false
+      castle.turns.forEach((t, i) => (m.castle.spinners[i].started = t))
+      castle.crushed.forEach((v, i) => (g.players[i].squashed = v))
+    }
+    if (m.temple) {
+      const t = s.temple
+      const time = (v) => v === null || (Number.isSafeInteger(v) && v >= 0 && v <= s.t)
+      if (
+        !t ||
+        typeof t.flipped !== 'boolean' ||
+        !time(t.changedAt) ||
+        !Array.isArray(t.plates) ||
+        t.plates.length !== m.temple.plates.length ||
+        !t.plates.every(
+          (v) => Array.isArray(v) && v.length === 2 && time(v[0]) && typeof v[1] === 'boolean',
+        ) ||
+        !Array.isArray(t.stun) ||
+        t.stun.length !== g.chasers.length ||
+        !t.stun.every((v) => Number.isInteger(v) && v >= 0 && v <= STUN)
+      )
+        return false
+      setWalls(m, t.flipped)
+      m.temple.changedAt = t.changedAt
+      t.plates.forEach(([last, held], i) => Object.assign(m.temple.plates[i], { last, held }))
+      t.stun.forEach((v, i) => (g.chasers[i].stun = v))
+    }
     if (m.tide) {
       if (
         !Array.isArray(s.tide) ||

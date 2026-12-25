@@ -1,3 +1,5 @@
+import { carveCastle, validCastle } from './castle.js'
+import { carveTemple,prepareTemple, validTemple } from './pyramids.js'
 import { carveIslands, validIslands } from './islands.js'
 import { carvePasses, validatePasses } from './passes.js'
 import { landing, placePortal, validLanding } from './landing.js'
@@ -51,6 +53,7 @@ function build(n, seed) {
   }
   for (const c of cells) c.edges = adjacent(m, c.i)
   const carve = (i) => Object.assign(cells[i], { wall: false, walkable: true, required: true })
+  if (spec.castle) return carveCastle(m, carve, pick, rand)
   if (spec.archipelago) return carveIslands(m, carve, pick, rand)
   const first = spec.space ? landing(m, n - HIMALAYA_END - 1, carve, rand) : start - w
   start = m.start
@@ -72,6 +75,8 @@ function build(n, seed) {
       }
     }
     for (const c of cells) if (c.wall && !cells.some((b) => b.walkable && distance(c, b) < 1.5)) c.lawn = true
+  } else if(spec.shifting){
+    carveTemple(m,carve,rand,pick)
   } else if (spec.passes) {
     if (!carvePasses(m, carve, rand, pick)) return
   } else {
@@ -108,7 +113,7 @@ function build(n, seed) {
       k <
       Math.min(
         gaps.length,
-        3 + Math.floor((spec.space ? 19 + (n % 10) : spec.mountain ? 20 + (n % 11) : n) * 0.47),
+        spec.pyramids?17:3 + Math.floor((spec.space ? 19 + (n % 10) : spec.mountain ? 20 + (n % 11) : n) * 0.47),
       );
       k++
     ) {
@@ -122,6 +127,7 @@ function build(n, seed) {
     Object.assign(carve(start), { safe: true, required: false })
     Object.assign(carve(end), { exit: true, required: false })
   }
+  if(spec.pyramids)return prepareTemple(m,pick)
   const has = (name) => spec.families.includes(name)
   const free = () =>
     cells.filter((c) => c.required && !c.doorway && !c.object && distance(c, cells[start]) > 1.9)
@@ -209,8 +215,11 @@ function build(n, seed) {
 }
 
 export function validate(m) {
-  if (!m || m.w > 21 || m.h > 13 || m.w * m.h !== m.cells.length || m.spec.families.length > 2) return false
+  if (!m || m.w * m.h !== m.cells.length || m.spec.families.length > 2) return false
+  if (m.spec.castle) return validCastle(m)
+  if (m.w > 21 || m.h > 13) return false
   if (m.spec.archipelago) return validIslands(m)
+  if (m.spec.pyramids) return validTemple(m)
   const { cells, start, end, water, log, bramble, stumps, scent } = m
   if (!cells[start].safe || !cells[end].exit) return false
   if (m.spec.space) {

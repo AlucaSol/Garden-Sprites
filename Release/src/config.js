@@ -5,6 +5,8 @@ export const SPEED = 4.65
 export const RADIUS = 0.28
 // Simulation ticks, grid cells and speed relative to the existing level curve.
 export const ENEMIES = {
+  knight: { role: 'patrol', speed: 0.8 },
+  bat: { role: 'flight', speed: 0.5 },
   gunner: {
     role: 'pursuer',
     speed: 1,
@@ -13,6 +15,7 @@ export const ENEMIES = {
     junctionChance: 0.23,
     crossingChance: 0.7,
   },
+  mummy: { role: 'pursuer', speed: 0.86, hideChance: 0.16, waitLimit: 10 * HZ, run: 6 },
   beetle: { role: 'pursuer', speed: 1, switchAdvantage: 2 },
   caterpillar: {
     role: 'scout',
@@ -211,10 +214,72 @@ export const LEVEL_NAMES = [
   'Treasure Narrows',
   'Last Anchorage',
   'Paradise Found',
+  'The First Seal',
+  'Twin Chambers',
+  'Scarab Steps',
+  'The Split Hall',
+  'Sun Disk Court',
+  'Scribes’ Crossing',
+  'The Copper Key',
+  'Vault of Reeds',
+  'The Hidden Spring',
+  'Shifting Sands',
+  'Jackal Watch',
+  'The False Door',
+  'Lapis Labyrinth',
+  'Hall of Echoes',
+  'Moonlit Mastaba',
+  'The Four Seals',
+  'King’s Passage',
+  'The Silent Guard',
+  'Ankh of Gold',
+  'Halls of Balance',
+  'The Sealed Scroll',
+  'Obelisk Court',
+  'Scarab Swarm',
+  'The Turning Key',
+  'The Solar Barge',
+  'The Lost Cartouche',
+  'The Inner Shrine',
+  'Gates of Dawn',
+  'The Last Sentinel',
+  'Heart of the Pyramid',
+  'The Drawbridge',
+  'Guardhouse',
+  'The Red Pennant',
+  'Vaulted Passage',
+  'The First Watch',
+  'Prison Row',
+  'The Falcon Court',
+  'Breached Tower',
+  'The Chapel Vault',
+  'Shattered Shields',
+  'Midnight Muster',
+  'The Sunken Hall',
+  'Crown and Key',
+  'The West Bailey',
+  'Converging Stones',
+  'The Queen’s Walk',
+  'Ironclad',
+  'The Silent Belfry',
+  'Under the Portcullis',
+  'The Black Standard',
+  'The Stone Mill',
+  'Candlelit Crossing',
+  'The Inner Ward',
+  'Prisoners’ Run',
+  'The Siege Engines',
+  'Keep of Thorns',
+  'The Final Watch',
+  'The King’s Gauntlet',
+  'The Last Rampart',
+  'Crown of the Citadel',
 ]
 export const GARDEN_LEVELS = 30
 export const HIMALAYA_END = 60
 export const SPACE_END = 90
+export const ARCHIPELAGO_END = 120
+export const PYRAMIDS_END = 150
 export const LEVEL_COUNT = LEVEL_NAMES.length
 
 // North and south dividers, number of coupled left/right pivots, and
@@ -245,6 +310,32 @@ export const PASS_LAYOUTS = {
 
 export function progression(n) {
   const passes = n in PASS_LAYOUTS
+  if (n > PYRAMIDS_END) {
+    const level = n - PYRAMIDS_END
+    return {
+      castle: true,
+      level,
+      width: 25,
+      height: 17,
+      families: ['turnstiles', 'boulders'],
+      enemies: level <= 3 ? ['knight', 'bat'] : ['knight', 'knight', 'bat'],
+      speed: SPEED,
+    }
+  }
+  if (n > ARCHIPELAGO_END) {
+    const level = n - ARCHIPELAGO_END
+    return {
+      pyramids: true,
+      shifting: level % 2 === 0,
+      width: 21,
+      height: 13,
+      families: ['plates', 'spikes'],
+      enemies: level <= 4 ? ['beetle', 'mummy'] : ['beetle', 'mummy', level % 3 === 0 ? 'mummy' : 'beetle'],
+      speed: 2.36 + level * 0.02,
+      delay: 0,
+      error: 0.06,
+    }
+  }
   if (n > SPACE_END) {
     const i = n - SPACE_END - 1
     return {

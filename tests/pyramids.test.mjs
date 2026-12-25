@@ -16,7 +16,7 @@ const advance=(g,n)=>{while(n-->0)g.step()}
 function noEnemies(g){g.chasers=[];g.actors=g.players}
 
 test('Pyramids unlock after 120 including on older completed saves',()=>{
- assert.equal(LEVEL_COUNT,150)
+ assert.equal(LEVEL_COUNT,180)
  assert.doesNotMatch(levelGrid(120,120),/Pyramids/)
  assert.match(levelGrid(121,121),/The First Seal/)
  assert.doesNotMatch(levelGrid(121,121),/Twin Chambers/)

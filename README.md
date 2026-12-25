@@ -31,6 +31,8 @@ Press a controller button to let the browser detect it. Move diagonally by combi
 - Walk near a plugged spring for 75 points. Step on hidden gutter sections to uncover them in any order. Both gardeners share discoveries. Water waits at gaps and resumes automatically once you connect the next section. The gate blooms or the stones rise when water arrives. Only gardeners can cross a blooming hedge. Pond stepping stones also let enemies through.
 - Leaving earns 100 points, plus 25 for first out in a pair. A catch-free finish earns another 200. Draws give no round win.
 
+The game follows the browser window as you rotate your phone or tablet. If the browser stays upright, tap the tilted phone on the home screen or choose **Menu → Rotate screen** while playing. Tap again to switch back. This only turns the game on your device. It returns to automatic rotation when the browser changes orientation or you reload.
+
 Use the fullscreen icon beside the sound control to toggle fullscreen on supported devices. On tablets the game tries to show touch pads automatically. Toggle **On-screen controls** in Settings, including during a pause. Solo play uses the left pad, local pairs have both, and online players see only their own pad. Hold or slide between arrows to steer.
 
 Between rounds, press **Space** to advance as the local player or online host. Multiplayer starts with a shared three-second countdown on every new level or restart. The clock, both players and all enemies wait for GO.
@@ -44,6 +46,15 @@ The green alien sprints on sight, the winged alien hops walls, and the orange gu
 - Each island has a loop. Dodge the pirate, the skeleton and the red parrot, which can hop over obstacles.
 - Cross the channels at low tide. When **Seek land** appears, you have four seconds before water starts flowing in from the sea. Wait on an island or on a plank bridge. Enemies can also use bridges.
 - The tide costs the same 100 points as an enemy catch and returns you to the anchor. Enemies head for dry ground during the warning. Those caught underwater fade away and return on the same square as it drains. Archipelago has no springs or irrigation puzzles.
+
+**Pyramids** opens after level 120. The plates on levels 121–150 fire matching spikes. On even levels every press also swaps the raised and lowered walls. Watch out for mummies waiting beside walls.
+
+**Castle** opens after level 150. Levels 151–180 contain six to eight wards. Grow every tan floor tile, including the dungeon cells, then leave through the portcullis. Pits, boulder doorways and spinning walls don’t count toward completion. There are no sprinklers.
+
+- Walk into a spinning wall in the direction of the arrow. It carries you through, even if you release the controls. Both gardeners can cross together. Only gardeners can use the walls.
+- A shield marks a refuge. Wait there until the knight passes the exit. The suits of armour patrol separate circuits at 80% of your speed.
+- Bats fly over walls at half your speed. They rest on walls for four to eight seconds. Step out of their line before they take off.
+- A doorway flashes for one second before releasing a boulder. Duck into a cell with a shackle to let it pass. Boulders roll into dark doorways or drop into pits. A hit costs 100 points and sends you back to the entrance.
 
 Clear the highest unlocked level to unlock the next. **Debug mode** temporarily unlocks everything. Press **Space** during a local round to toggle wall and enemy immunity for all local gardeners. Objectives still apply. Debug selection alone does not change saved unlocks. For development, set `UNLOCK_ALL` in `src/config.js`.
 
@@ -65,6 +76,7 @@ Keep the host page open and visible. Hidden tabs may be throttled. A lost connec
 | `src/config.js` | Edit `SCORE`, `SPEED`, `GAIT`, timers and `progression(n)` for enemy counts, speeds, decision delays and mistakes |
 | `src/levels.js`, `src/grid.js`, `src/fairness.js`, `src/passes.js` | Handcrafted tutorial, seeded generation, validation, directed graph and BFS |
 | `src/islands.js`, `src/tide.js`, `src/coast.js` | Island charts, high-tide circuits, flood timing, retreat routes and coast rendering |
+| `src/castle.js`, `src/keep.js`, `src/castle-view.js` | Ward layouts, one-way walls, patrols, bat flights, boulder timing and art |
 | `src/game.js`, `src/motion.js` | Simulation, scoring, triggers, movement, collision and atomic log turns |
 | `src/ai.js`, `src/raven.js` | Target selection, sight, search memory, hop timing and safe returns |
 | `src/input.js`, `src/network.js` | Keyboard and gamepads, room lifecycle, input validation and replication |
@@ -102,9 +114,11 @@ Put a transparent image such as `mint-hat.svg` in `assets/overrides/`. Map its k
 
 Reload. Paths are relative to the corresponding pack. Only `src` is needed to inherit the other defaults. Canvas anchors are fractions from the top left. Sprites face negative Y. The renderer can correct `right`, `down` or `left` art. For a horizontal sprite strip set `frames` and optional `fps`. Menu and sidebar images use the whole file. Replace `ui.player.one` separately for the sidebar. Leave feet and insect legs off the body art.
 
-The Garden players and portraits carry across all four worlds, including any Garden overrides. The space pack lives in `assets/space/`. Regenerate its SVGs with `node art/space.mjs`. Use the `space.` prefix for world overrides, for example `space.decor.lander` or `space.chaser.gunner.body`.
+The Garden players and portraits carry across all six worlds, including any Garden overrides. The space pack lives in `assets/space/`. Regenerate its SVGs with `node art/space.mjs`. Use the `space.` prefix for world overrides, for example `space.decor.lander` or `space.chaser.gunner.body`.
 
 The mountain pack lives in `assets/himalaya/`. Run `node art/himalaya.mjs` to regenerate it. Prefix a key from its manifest with `himalaya.` in the overrides manifest to change only the mountain version, for example `himalaya.chaser.cat.body`. Terrain variants use suffixes .1 through .3 alongside the base key.
+
+Castle uses `assets/castle/`. Run `node art/castle.mjs` to rebuild its SVGs and manifest. Castle overrides use the `castle.` prefix, for example `castle.chaser.knight.body`.
 
 Archipelago uses `assets/archipelago/`. Rebuild its sprites with `node art/archipelago.mjs`. The pirate uses `archipelago.chaser.beetle.body`, the two skeleton variants use `archipelago.chaser.cat.body` and `archipelago.chaser.crow.body`, and the red parrot uses `archipelago.chaser.raven.body`.
 
@@ -141,4 +155,4 @@ ui.solo     ui.duo
 
 ## Verify
 
-With Node.js 22.12 or newer, run `node --test` from the root. Run `node tools/audit.mjs` for a separate reproducible sweep of 890 maze seeds, covering levels 2–90. Pass another count as the first argument to vary the sample size. There is no install step. The Archipelago tests cover all 30 island charts, flood connectivity, solo traversal with live tides, enemy retreat and recovery, and multiplayer snapshots. The tests also cover generation, simulated solo traversal without enemies, gameplay rules, live-chaser stress, replication and asset files. Browser checks are separate. To repeat online verification, use two visible windows, host and join, complete the tutorial, pause from the guest, resume on the host, then reload the guest and reconnect. Check the tally and restored paths on both screens.
+With Node.js 22.12 or newer, run `node --test` from the root. Run `node tools/audit.mjs` for a separate reproducible sweep of 890 maze seeds, covering levels 2–90. Pass another count as the first argument to vary the sample size. There is no install step. The Castle tests run a solo gardener through all 30 levels with active enemies and hazards. They also check multiplayer wall crossings, patrol routes, refuge access, boulder timing and online state. The Archipelago tests cover all 30 island charts, flood connectivity, solo traversal with live tides, enemy retreat and recovery, and multiplayer snapshots. The tests also cover generation, simulated solo traversal without enemies, gameplay rules, live-chaser stress, replication and asset files. Browser checks are separate. To repeat online verification, use two visible windows, host and join, complete the tutorial, pause from the guest, resume on the host, then reload the guest and reconnect. Check the tally and restored paths on both screens.

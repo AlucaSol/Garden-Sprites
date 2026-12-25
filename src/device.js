@@ -13,6 +13,25 @@ export function tablet(
   )
 }
 
+// Follow the browser's viewport by default. If the OS holds it in one
+// orientation, turn the whole game locally until the viewport turns again.
+export function screenRotation(onChange, viewport = window) {
+  const classes = viewport.document.documentElement.classList
+  const landscape = () => viewport.innerWidth > viewport.innerHeight
+  let wasLandscape = landscape()
+  viewport.addEventListener('resize', () => {
+    // Browser toolbars can resize the window without changing orientation.
+    const current = landscape()
+    if (current !== wasLandscape) classes.remove('turned')
+    wasLandscape = current
+    onChange()
+  })
+  return () => {
+    classes.toggle('turned')
+    onChange()
+  }
+}
+
 export async function fullscreen(el) {
   const root = document.documentElement
   try {

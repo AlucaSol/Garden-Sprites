@@ -1,5 +1,15 @@
 import { tablet, padMarkup } from './device.js'
-import { SPACE_END, LEVEL_COUNT, HIMALAYA_END, GARDEN_LEVELS, LEVEL_NAMES, HZ, SCORE } from './config.js'
+import {
+  PYRAMIDS_END,
+  ARCHIPELAGO_END,
+  SPACE_END,
+  LEVEL_COUNT,
+  HIMALAYA_END,
+  GARDEN_LEVELS,
+  LEVEL_NAMES,
+  HZ,
+  SCORE,
+} from './config.js'
 
 export const $ = (q) => document.querySelector(q)
 export const stamp = (ticks) =>
@@ -9,13 +19,17 @@ export const stamp = (ticks) =>
   '.' +
   Math.floor((ticks % HZ) / 3)
 export const levelName = (n) =>
-  (n > SPACE_END
-    ? 'Archipelago · '
-    : n > HIMALAYA_END
-      ? 'Outer Space · '
-      : n > GARDEN_LEVELS
-        ? 'Himalayas · '
-        : 'Level ') +
+  (n > PYRAMIDS_END
+    ? 'Castle · '
+    : n > ARCHIPELAGO_END
+      ? 'Pyramids · '
+      : n > SPACE_END
+        ? 'Archipelago · '
+        : n > HIMALAYA_END
+          ? 'Outer Space · '
+          : n > GARDEN_LEVELS
+            ? 'Himalayas · '
+            : 'Level ') +
   n +
   ' · ' +
   LEVEL_NAMES[n - 1]
@@ -27,7 +41,7 @@ export function save(data) {
   }
 }
 export function restoreProgress(old, touch) {
-  const initial = { worlds: 4, touch, master: 65, effects: 75, music: 22, unlocked: 1, best: {}, selected: 1 }
+  const initial = { worlds: 6, touch, master: 65, effects: 75, music: 22, unlocked: 1, best: {}, selected: 1 }
   const data = { ...initial, ...old }
   if (!old?.worlds && data.unlocked === GARDEN_LEVELS && (data.best.solo30 || data.best.duo30))
     data.unlocked++
@@ -35,7 +49,11 @@ export function restoreProgress(old, touch) {
     data.unlocked++
   if ((old?.worlds ?? 1) < 4 && data.unlocked === SPACE_END && (data.best.solo90 || data.best.duo90))
     data.unlocked++
-  data.worlds = 4
+  if ((old?.worlds ?? 1) < 5 && data.unlocked === ARCHIPELAGO_END && (data.best.solo120 || data.best.duo120))
+    data.unlocked++
+  if ((old?.worlds ?? 1) < 6 && data.unlocked === PYRAMIDS_END && (data.best.solo150 || data.best.duo150))
+    data.unlocked++
+  data.worlds = 6
   return data
 }
 export function load() {
@@ -71,6 +89,8 @@ export function levelGrid(max, level) {
     ['Himalayas', GARDEN_LEVELS, 'mountains'],
     ['Outer Space', HIMALAYA_END, 'cosmos'],
     ['Archipelago', SPACE_END, 'isles'],
+    ['Pyramids', ARCHIPELAGO_END, 'temples'],
+    ['Castle', PYRAMIDS_END, 'castles'],
   ]
   const index = worlds.filter(([, offset]) => level > offset).length - 1
   const [, start, style] = worlds[index]
@@ -116,6 +136,26 @@ export function howTo() {
     ],
     ['chaser.raven.body', 'A raven pauses before hopping a hedge. It can land inside a shelter.'],
     [
+      'castle.wall.spinner',
+      'Castle walls spin in the arrow direction for gardeners only. Shield rooms offer shelter. Check the knight’s circuit before you leave.',
+    ],
+    [
+      'castle.effect.boulder',
+      'When a doorway flashes, duck into a dungeon cell to dodge the boulder. Grow the cells too. You can skip the pits and revolving walls.',
+    ],
+    [
+      'castle.chaser.bat.body',
+      'Bats fly over walls, then fold their wings to rest. Avoid standing in a straight corridor beside a sleeping bat.',
+    ],
+    [
+      'pyramids.plate.0',
+      'Anyone can trigger a round plate. Matching grates flash before spikes rise. On maps with arrow walls, every plate also raises two walls and lowers two.',
+    ],
+    [
+      'pyramids.chaser.mummy.body',
+      'Waiting mummies sprint up to six tiles when they see you in a straight line. Turn a corner to dodge. Spikes stun enemies for five seconds.',
+    ],
+    [
       'archipelago.chaser.raven.body',
       'In Archipelago, grow the sandy paths and leave through the treasure chest. Cross wet sand at low tide. When it flashes, reach land or planks before the water catches you.',
     ],
@@ -157,24 +197,28 @@ export function results(g, best, guest) {
     ? g.winner === -1
       ? 'A draw!'
       : 'Gardener ' + (g.winner + 1) + ' wins!'
-    : g.map.spec.archipelago
-      ? 'Islands restored!'
-      : g.map.spec.space
-        ? 'Orbit restored!'
-        : g.map.spec.mountain
-          ? 'Mountain restored!'
-          : 'Garden restored!'
+    : g.map.castle
+      ? 'Castle restored!'
+      : g.map.spec.pyramids
+        ? 'Pyramid restored!'
+        : g.map.spec.archipelago
+          ? 'Islands restored!'
+          : g.map.spec.space
+            ? 'Orbit restored!'
+            : g.map.spec.mountain
+              ? 'Mountain restored!'
+              : 'Garden restored!'
   return `<h2>${heading}</h2><p>${levelName(g.map.n)} · ${stamp(g.tick)}</p>
     <table><tr><th></th><th>Gardener 1</th>${duo ? '<th>Gardener 2</th>' : ''}</tr>
     ${row('Tiles grown · points', (p) => p.cells + ' · ' + ((p.cells - p.shared) * SCORE.cell + p.shared * SCORE.shared))}
-    ${g.map.tide ? '' : row('Springs · points', (p) => p.water + ' · ' + p.water * SCORE.water)}
-    ${g.map.tide ? '' : row('Other features · points', (p) => p.mechanics + ' · ' + p.mechanics * SCORE.mechanic)}
+    ${g.map.tide || g.map.temple ? '' : row('Springs · points', (p) => p.water + ' · ' + p.water * SCORE.water)}
+    ${g.map.tide || g.map.temple ? '' : row('Other features · points', (p) => p.mechanics + ' · ' + p.mechanics * SCORE.mechanic)}
     ${row('Catches · points', (p) => p.catches + ' · ' + p.catches * SCORE.catch)}
     ${row('Exit bonus', (p) => p.exit)}${row('Clean run', (p) => p.clean)}
     ${duo ? row('Round wins', (_, i) => g.wins[i]) : ''}
     ${row('Total score', (p) => p.score)}</table>
     <p>${duo ? '' : `Personal best · ${best.score} points · Fastest ${stamp(best.time)}`}</p>
-    ${guest ? '<p>Waiting for the host to choose a level.</p>' : `<div class="buttons">${btn('restart', 'Retry')}${g.map.n < LEVEL_COUNT ? primary('next', g.map.n === GARDEN_LEVELS ? 'Enter Himalayas' : g.map.n === HIMALAYA_END ? 'Enter Outer Space' : g.map.n === SPACE_END ? 'Enter Archipelago' : 'Next Level') : primary('home', 'Finish')}</div>`}
+    ${guest ? '<p>Waiting for the host to choose a level.</p>' : `<div class="buttons">${btn('restart', 'Retry')}${g.map.n < LEVEL_COUNT ? primary('next', g.map.n === GARDEN_LEVELS ? 'Enter Himalayas' : g.map.n === HIMALAYA_END ? 'Enter Outer Space' : g.map.n === SPACE_END ? 'Enter Archipelago' : g.map.n === ARCHIPELAGO_END ? 'Enter Pyramids' : g.map.n === PYRAMIDS_END ? 'Enter Castle' : 'Next Level') : primary('home', 'Finish')}</div>`}
     ${!guest && g.map.n < LEVEL_COUNT ? '<p class="next-hint">Press Space to continue</p>' : ''}${back('home', 'Return to Menu')}`
 }
 export class UI {
@@ -220,13 +264,16 @@ export class UI {
         ),
     )
     $('#extras').innerHTML =
-      `<button class="round fullscreen" aria-label="Toggle fullscreen" title="Toggle fullscreen" data-cmd="fullscreen"><svg width="100%" height="100%" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round"><path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/></svg></button>
+      `<button class="round rotate" aria-label="Rotate screen" title="Rotate screen" data-cmd="rotate"><svg width="100%" height="100%" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="7.5" y="4" width="9" height="16" rx="1.6" transform="rotate(-40 12 12)"/><path d="M13 2a10 10 0 0 1 9 9l-3-2M11 22a10 10 0 0 1-9-9l3 2"/></svg></button>
+      <button class="round fullscreen" aria-label="Toggle fullscreen" title="Toggle fullscreen" data-cmd="fullscreen"><svg width="100%" height="100%" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="2.6" stroke-linecap="round"><path d="M3 9V3H9M15 3H21V9M3 15V21H9M15 21H21V15"/></svg></button>
       <button class="round" aria-label="${master ? 'Mute' : 'Unmute'}" data-cmd="mute">${img(master ? 'sound' : 'mute')}</button>
       <button class="debug" aria-pressed="${debug}" title="Unlock all levels. Press Space during local play for God mode." data-cmd="debug">${img('debug')}Debug mode<i></i></button>`
     this.bind()
   }
   board(g, room, master, touch) {
     $('#garden').classList.toggle('mountain', !!g.map.spec.mountain)
+    $('#garden').classList.toggle('castle', !!g.map.castle)
+    $('#garden').classList.toggle('pyramids', !!g.map.temple)
     $('#garden').classList.toggle('archipelago', !!g.map.tide)
     $('#garden').classList.toggle('space', !!g.map.spec.space)
     this.touch = touch
@@ -235,7 +282,7 @@ export class UI {
     $('#garden').hidden = false
     $('#menu').hidden = true
     $('aside').innerHTML =
-      `<header><small>${g.map.tide ? 'ARCHIPELAGO · ' : g.map.spec.space ? 'OUTER SPACE · ' : g.map.spec.mountain ? 'HIMALAYAS · ' : ''}LEVEL ${g.map.n}</small><h2>${LEVEL_NAMES[g.map.n - 1]}</h2></header>
+      `<header><small>${g.map.castle ? 'CASTLE · ' : g.map.temple ? 'PYRAMIDS · ' : g.map.tide ? 'ARCHIPELAGO · ' : g.map.spec.space ? 'OUTER SPACE · ' : g.map.spec.mountain ? 'HIMALAYAS · ' : ''}LEVEL ${g.map.n}</small><h2>${LEVEL_NAMES[g.map.n - 1]}</h2></header>
       <div><div class="progress">${img('sprout')}<span id="percent"></span></div><meter min="0" max="100" aria-label="Garden completion"></meter>
       ${g.map.tide ? `<div id="tide">${img('tide.wave')}<span id="phase"></span><strong id="seconds"></strong></div>` : ''}</div>
       ${g.players

@@ -1,4 +1,6 @@
 import { ENEMIES, SPEED, HZ, RADIUS, TURN, GAIT } from './config.js'
+import { sentry, turnWall } from './keep.js'
+import { ambush } from './mummy.js'
 import { aim, fire } from './ray.js'
 import { decide, sense, wander } from './ai.js'
 import { advanceHop, considerHop, seekExit } from './raven.js'
@@ -114,6 +116,8 @@ export function blocked(g, a, x, y, permitPush = false) {
       const c = m.cells[j * m.w + i]
       if (
         (c.wall ||
+          c.raised ||
+          c.spinner ||
           (c.exit && !m.open) ||
           waterBlocks(m, c.i, a.kind) ||
           (a.kind !== 'player' && (c.safe || c.exit || c.zone !== at(m, a).zone))) &&
@@ -161,6 +165,7 @@ function moveAxis(g, a, key, amount, pushable) {
   if (!blocked(g, a, x + dx, y + dy) && !blocked(g, a, a.x + dx, a.y + dy)) a[other] += shift
 }
 export function move(g, p, input) {
+  if (g.map.castle && turnWall(g, p, input)) return
   // A brief launch clears the destination even when the player lets go.
   if (p.launch) {
     input = [Math.sign(p.vx), Math.sign(p.vy)]
@@ -181,6 +186,8 @@ export function move(g, p, input) {
   if (distance({ x: ox, y: oy }, p) > 0.07 && g.tick % 8 === 0) g.emit('step', p)
 }
 export function chase(g, a) {
+  if (g.map.castle) return sentry(g, a, pose)
+  if (a.stun) return
   const m = g.map,
     here = at(m, a),
     spec = m.spec,
@@ -192,6 +199,7 @@ export function chase(g, a) {
   }
   if (profile.role === 'scout') sense(g, a)
   a.speed = spec.speed * profile.speed * (a.boostUntil > g.tick ? profile.chaseMultiplier : 1)
+  if (a.kind === 'mummy' && ambush(g, a)) return
   if (profile.role === 'raven' && here.zone && a.next === -1 && g.tick >= a.leaveAt && seekExit(g, a)) return
   // Finish a legal edge before choosing the next one. A new reservation can
   // invalidate a pending edge, in which case retreat to the current centre.

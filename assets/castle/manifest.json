@@ -1,0 +1,101 @@
+{
+  "tile.lawn": {
+    "src": "tile-lawn.svg"
+  },
+  "tile.path.dirt": {
+    "src": "tile-path-dirt.svg"
+  },
+  "tile.path.grass": {
+    "src": "tile-path-grass.svg"
+  },
+  "tile.path.dirt.1": {
+    "src": "tile-path-dirt-1.svg"
+  },
+  "tile.path.grass.1": {
+    "src": "tile-path-grass-1.svg"
+  },
+  "tile.path.dirt.2": {
+    "src": "tile-path-dirt-2.svg"
+  },
+  "tile.path.grass.2": {
+    "src": "tile-path-grass-2.svg"
+  },
+  "tile.path.dirt.3": {
+    "src": "tile-path-dirt-3.svg"
+  },
+  "tile.path.grass.3": {
+    "src": "tile-path-grass-3.svg"
+  },
+  "decor.flower.pink": {
+    "src": "decor-flower-pink.svg"
+  },
+  "decor.flower.blue": {
+    "src": "decor-flower-blue.svg"
+  },
+  "decor.flower.yellow": {
+    "src": "decor-flower-yellow.svg"
+  },
+  "wall.block.0": {
+    "src": "wall-block-0.svg"
+  },
+  "wall.block.1": {
+    "src": "wall-block-1.svg"
+  },
+  "wall.block.2": {
+    "src": "wall-block-2.svg"
+  },
+  "wall.block.3": {
+    "src": "wall-block-3.svg"
+  },
+  "wall.rim": {
+    "src": "wall-rim.svg"
+  },
+  "decor.banner": {
+    "src": "decor-banner.svg"
+  },
+  "decor.torch": {
+    "src": "decor-torch.svg"
+  },
+  "wall.mouth": {
+    "src": "wall-mouth.svg"
+  },
+  "wall.pit": {
+    "src": "wall-pit.svg"
+  },
+  "exit.closed": {
+    "src": "exit-closed.svg"
+  },
+  "exit.open": {
+    "src": "exit-open.svg"
+  },
+  "safe.thorns.closed": {
+    "src": "safe-thorns-closed.svg"
+  },
+  "floor.dungeon": {
+    "src": "floor-dungeon.svg"
+  },
+  "floor.arrow": {
+    "src": "floor-arrow.svg"
+  },
+  "floor.refuge": {
+    "src": "floor-refuge.svg"
+  },
+  "floor.spinner": {
+    "src": "floor-spinner.svg"
+  },
+  "wall.spinner": {
+    "src": "wall-spinner.svg"
+  },
+  "effect.boulder": {
+    "src": "effect-boulder.svg"
+  },
+  "chaser.knight.body": {
+    "src": "chaser-knight-body.svg"
+  },
+  "chaser.bat.body": {
+    "src": "chaser-bat-body.svg"
+  },
+  "chaser.bat.rest": {
+    "src": "chaser-bat-rest.svg"
+  }
+}

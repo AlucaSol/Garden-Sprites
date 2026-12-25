@@ -4,7 +4,7 @@ import { readFile } from 'node:fs/promises'
 import { Game } from '../src/game.js'
 import { HZ, ENEMIES, LEVEL_NAMES, progression } from '../src/config.js'
 import { generate } from '../src/levels.js'
-import { tablet, padMarkup } from '../src/device.js'
+import { tablet, padMarkup, screenRotation } from '../src/device.js'
 import { levelGrid, restoreProgress, results } from '../src/ui.js'
 import { snapshot, Replica } from '../src/network.js'
 import { canCross } from '../src/grid.js'
@@ -23,7 +23,7 @@ test('the Himalayas appear one level at a time, including completed legacy saves
   }
   assert.match(results(new Game(30, 2), {}, false), /Enter Himalayas/)
   assert.doesNotMatch(results(new Game(31, 2), {}, true), /data-cmd="next"/)
-  assert.doesNotMatch(results(new Game(150, 2), {}, false), /data-cmd="next"/)
+  assert.doesNotMatch(results(new Game(180, 2), {}, false), /data-cmd="next"/)
 })
 test('the tablet default respects manual preferences and assigns only local controls', () => {
   const screen = { width: 1024, height: 768 }
@@ -38,10 +38,33 @@ test('the tablet default respects manual preferences and assigns only local cont
   assert.match(padMarkup(2, { host: false }), /pad-1" data-pad="0"/)
   assert.doesNotMatch(padMarkup(2, { host: true }), /pad-1/)
 })
+test('manual rotation survives toolbar resizes and resets when the browser turns', () => {
+  const classes = new Set()
+  const classList = {
+    toggle: (key) => (classes.has(key) ? classes.delete(key) : classes.add(key)),
+    remove: (key) => classes.delete(key),
+  }
+  const view = Object.assign(new EventTarget(), {
+    document: { documentElement: { classList } },
+    innerWidth: 390,
+    innerHeight: 844,
+  })
+  const turns = []
+  const rotate = screenRotation(() => turns.push(classes.has('turned')), view)
+  rotate()
+  view.innerHeight = 780
+  view.dispatchEvent(new Event('resize'))
+  view.innerWidth = 844
+  view.innerHeight = 390
+  view.dispatchEvent(new Event('resize'))
+  rotate()
+  rotate()
+  assert.deepEqual(turns, [true, true, false, true, false])
+})
 test('all mountains have distinct layouts, two mechanics and stronger enemies', () => {
   const seen = new Set()
   const garden = progression(30)
-  assert.equal(new Set(LEVEL_NAMES).size, 150)
+  assert.equal(new Set(LEVEL_NAMES).size, 180)
   for (let n = 1; n <= 60; n++) {
     const m = generate(n)
     const shape = m.cells.map((c) => Number(c.wall)).join('')

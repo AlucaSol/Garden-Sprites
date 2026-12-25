@@ -3,8 +3,16 @@ import { AudioGarden } from './sound.js'
 import { Renderer } from './render.js'
 import { Controls } from './input.js'
 import { Game } from './game.js'
-import { fullscreen } from './device.js'
-import { ARCHIPELAGO_END,SPACE_END, HZ, LEVEL_COUNT, UNLOCK_ALL, LEVEL_NAMES } from './config.js'
+import { fullscreen, screenRotation } from './device.js'
+import {
+  PYRAMIDS_END,
+  ARCHIPELAGO_END,
+  SPACE_END,
+  HZ,
+  LEVEL_COUNT,
+  UNLOCK_ALL,
+  LEVEL_NAMES,
+} from './config.js'
 import { Room, Replica, RemoteInput, snapshot, sanitize } from './network.js'
 import {
   $,
@@ -126,6 +134,7 @@ function showPause() {
     'Game paused',
     stack(
       (guest() ? '<p>Waiting for the host to resume.</p>' : primary('resume', 'Resume')) +
+        btn('rotate', 'Rotate screen') +
         btn('volume', 'Settings') +
         (guest() ? '' : btn('restart', 'Restart Level')) +
         btn('home', 'Return to Menu'),
@@ -171,9 +180,15 @@ function local() {
     '<p>' +
       levelName(level) +
       '</p>' +
-      (level>ARCHIPELAGO_END ? '<p>Round plates fire matching spikes.'+(level%2===0?' Each press also swaps the raised and lowered arrow walls.':'')+' Watch for mummies waiting beside walls.</p>':level > SPACE_END
-        ? '<p>Turn the sandy paths green to open the treasure chest. Cross at low tide and wait on planks when the water rises.</p>'
-        : '') +
+      (level > PYRAMIDS_END
+        ? '<p>Follow the arrows through spinning walls. Duck into dungeon cells to dodge boulders. Watch for knights and flying bats.</p>'
+        : level > ARCHIPELAGO_END
+          ? '<p>Round plates fire matching spikes.' +
+            (level % 2 === 0 ? ' Each press also swaps the raised and lowered arrow walls.' : '') +
+            ' Watch for mummies waiting beside walls.</p>'
+          : level > SPACE_END
+            ? '<p>Turn the sandy paths green to open the treasure chest. Cross at low tide and wait on planks when the water rises.</p>'
+            : '') +
       stack(primary('solo', 'One Player', 'solo') + btn('duo', 'Two Players', 'duo')) +
       (data.touch
         ? '<p>Touch the left pad for Gardener 1 and the right pad for Gardener 2.</p>'
@@ -330,7 +345,14 @@ function changeLevel(n) {
     save(data)
   }
 }
+function refit() {
+  controls.touch.clear()
+  // Active play renders every frame. Redraw the frozen board behind a menu too.
+  if (game && (paused || game.finished)) render.render(game, 0, controls.method)
+}
+const rotate = screenRotation(refit)
 const actions = {
+  rotate,
   home,
   local,
   online,
