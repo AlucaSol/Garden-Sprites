@@ -13,6 +13,7 @@ export const ENEMIES = {
     junctionChance: 0.23,
     crossingChance: 0.7,
   },
+  mummy:{role:'pursuer',speed:0.86,hideChance:0.16,waitLimit:10*HZ,run:6},
   beetle: { role: 'pursuer', speed: 1, switchAdvantage: 2 },
   caterpillar: {
     role: 'scout',
@@ -211,10 +212,17 @@ export const LEVEL_NAMES = [
   'Treasure Narrows',
   'Last Anchorage',
   'Paradise Found',
+  'The First Seal','Twin Chambers','Scarab Steps','The Split Hall','Sun Disk Court',
+  'Scribes’ Crossing','The Copper Key','Vault of Reeds','The Hidden Spring','Shifting Sands',
+  'Jackal Watch','The False Door','Lapis Labyrinth','Hall of Echoes','Moonlit Mastaba',
+  'The Four Seals','King’s Passage','The Silent Guard','Ankh of Gold','Halls of Balance',
+  'The Sealed Scroll','Obelisk Court','Scarab Swarm','The Turning Key','The Solar Barge',
+  'The Lost Cartouche','The Inner Shrine','Gates of Dawn','The Last Sentinel','Heart of the Pyramid',
 ]
 export const GARDEN_LEVELS = 30
 export const HIMALAYA_END = 60
 export const SPACE_END = 90
+export const ARCHIPELAGO_END=120
 export const LEVEL_COUNT = LEVEL_NAMES.length
 
 // North and south dividers, number of coupled left/right pivots, and
@@ -245,6 +253,15 @@ export const PASS_LAYOUTS = {
 
 export function progression(n) {
   const passes = n in PASS_LAYOUTS
+  if(n>ARCHIPELAGO_END){
+    const level=n-ARCHIPELAGO_END
+    return {
+      pyramids:true,shifting:level%2===0,
+      width:21,height:13,families:['plates','spikes'],
+      enemies:level<=4?['beetle','mummy']:['beetle','mummy',level%3===0?'mummy':'beetle'],
+      speed:2.36+level*.02,delay:0,error:.06
+    }
+  }
   if (n > SPACE_END) {
     const i = n - SPACE_END - 1
     return {

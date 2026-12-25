@@ -6,7 +6,7 @@ export const adjacent = (m, i) =>
   [i - m.w, i + 1, i + m.w, i - 1].filter((j) => m.cells[j] && Math.abs(m.cells[i].x - m.cells[j].x) <= 1)
 export const bug = (kind) => kind === 'beetle' || kind === 'caterpillar'
 export const canTunnel = (kind) => bug(kind) || kind === 'gunner'
-export const active = (a) => !a.dead && !a.escaped && !a.tunnel && a.sunk == null && a.returning == null
+export const active = (a) => !a.stun && !a.dead && !a.escaped && !a.tunnel && a.sunk == null && a.returning == null
 export function logBlocks(log, a, b, vertical = log.vertical) {
   // Four cell centres surround the pivot. Each orientation cuts two graph edges.
   const i = log.ids.indexOf(a),
@@ -20,7 +20,7 @@ export function waterBlocks(m, id, kind) {
 }
 export function canCross(m, i, j, kind = 'player', opened = m.open) {
   const c = m.cells[j]
-  if (!c?.walkable || (c.exit && !opened) || (kind !== 'player' && (c.safe || c.exit))) return false
+  if (!c?.walkable || c.raised || (c.exit && !opened) || (kind !== 'player' && (c.safe || c.exit))) return false
   // The curtain, not the zone label, cuts the physical graph. Validation can
   // therefore detect a mislabeled zone with a missing or bypassed curtain.
   if (kind !== 'player' && m.cells[i].gates?.includes(j)) return false

@@ -24,57 +24,29 @@ function asset(key, body) {
     `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="200" height="200" stroke-linejoin="round" stroke-linecap="round">${body}</svg>`,
   )
 }
-const skull =
-  O(50, 46, 32, 29, white, ink, 4) +
-  R(32, 59, 36, 20, 7, white, ink, 4) +
-  R(35, 52, 30, 14, 3, white) +
-  pair(O(36, 46, 9, 10, ink) + P('M44 70v7', 'none', ink, 3)) +
-  P('M46 59l4-7 5 7Z', ink)
-const sword =
-  P('M13 68Q-4 28 15 8 Q11 33 23 61Z', '#e1ffff', ink, 3) +
-  P('M6 69L27 60M16 67l4 12', 'none', ink, 10) +
-  P('M6 69L27 60M16 67l4 12', 'none', gold, 4)
-asset(
-  'chaser.beetle.body',
-  O(51, 66, 34, 26, '#a12636', ink, 4) +
-    pair(O(20, 64, 10, 14, '#e34439', ink, 4) + R(14, 54, 14, 8, 3, gold, ink)) +
-    sword +
-    O(51, 45, 29, 30, '#f7aa68', ink, 4) +
-    P('M23 48Q31 64 43 55L50 59L60 54Q78 58 80 42Q86 83 52 87Q17 83 23 48', '#683139', ink, 4) +
-    P('M42 50Q23 67 34 76L49 64L69 73Q79 63 55 49Z', '#b85431', ink) +
-    O(50, 50, 8, 6, '#fc9360', '#8f3834', 2) +
-    O(39, 39, 4, 6, ink) +
-    O(38, 37, 1.5, 2, white) +
-    P('M38 26L74 48', 'none', ink, 5) +
-    O(63, 40, 10, 10, ink) +
-    P('M16 34L11 12L29 18Q50 -9 71 18L91 10L85 35Q51 27 16 34Z', '#303046', ink, 4) +
-    P('M15 15L20 29Q51 22 81 29L87 15', 'none', gold, 4) +
-    G('translate(36 1) scale(.28)', skull),
-)
-for (const [kind, scarf, shade] of [
-  ['cat', '#9b55ca', '#492576'],
-  ['crow', '#15b7ba', '#075171'],
-]) {
-  const bone = G(
-    'rotate(20 16 58)',
-    P('M15 39V71', 'none', ink, 13) +
-      P('M15 39V71', 'none', white, 6) +
-      [34, 75]
-        .map((y) => O(11, y, 6, 6, white, ink) + O(19, y, 6, 6, white, ink) + O(15, y, 5, 5, white))
-        .join(''),
-  )
-  asset(
-    'chaser.' + kind + '.body',
-    O(50, 67, 24, 25, shade, ink, 4) +
-      pair(bone) +
-      [75, 84].map((y) => P(`M35 ${y}Q50 ${y + 7} 65 ${y}`, 'none', white, 5)).join('') +
-      G('translate(-3 -4) scale(1.06)', skull) +
-      pair(O(35, 44, 3, 3, scarf)) +
-      P('M73 27Q98 21 96 9L82 9L69 21L68 15L89 3L91 15L83 29Z', scarf, ink) +
-      P('M17 32Q19 3 51 5Q79 7 83 34Q47 22 17 32Z', scarf, ink, 4) +
-      P('M21 27Q55 16 79 29', 'none', shade, 6) +
-      pair(O(30, 19, 2, 2, white)),
-  )
+// Seen from the masthead. The crown, folded brim and feather cover the face.
+const cutlass=P('M9 57Q0 36 15 4Q12 32 22 50Z','#d4faff',ink,3)+
+ P('M6 60L25 50M16 56L20 70','none',ink,9)+P('M6 60L25 50M16 56L20 70','none',gold,4)
+asset('chaser.beetle.body',
+ O(50,58,33,34,'#912337',ink,4)+
+ pair(O(20,55,12,18,'#df3841',ink,4)+R(10,39,19,10,4,gold,ink)+O(19,37,8,7,'#e8a468',ink))+
+ cutlass+O(50,55,30,29,'#64342b',ink,3)+
+ P('M50 6 Q60 7 71 27 Q77 42 94 59 Q89 84 63 75 Q50 71 36 76 Q10 85 7 59 Q27 37 33 24 Q40 8 50 6Z','#28213b',ink,4)+
+ P('M50 11 Q63 18 68 36 L88 59 Q85 74 64 69 Q50 65 35 70 Q14 75 13 59 L34 34 Q40 16 50 11Z','#574264',gold,4)+
+ O(50,45,21,21,'#201c37',ink,3)+P('M34 42Q47 18 66 40Q49 31 34 42','#52516e')+
+ P('M55 60Q84 52 75 13Q93 23 91 39L86 35L87 46Q77 63 55 60Z','#fb5448',ink,2)+
+ P('M53 63Q76 56 81 28','none','#ffe594',3)+O(53,62,6,6,'#18c5c1',gold,3))
+for(const [kind,scarf,shade] of [['cat','#9844d0','#53206f'],['crow','#19c4bf','#085782']]){
+ const bone=P('M15 22L10 51L27 63','none',ink,14)+P('M15 22L10 51L27 63','none',white,7)+O(11,51,7,7,white,ink)+
+ R(6,12,18,15,6,white,ink)+P('M12 14V20M18 14V20','none','#aa876c',2)
+ asset('chaser.'+kind+'.body',
+ pair(bone)+O(50,57,28,33,shade,ink,4)+
+ P('M50 58V92','none',ink,12)+P('M50 58V92','none',white,6)+
+ [66,76,86].map((y,i)=>P(`M${25+5*i} ${y-5} Q50 ${y+5} ${75-5*i} ${y-5}`,'none',white,5)).join('')+
+ O(50,55,34,18,scarf,ink,4)+P('M73 51L96 69L84 69L90 85L65 62Z',scarf,ink)+
+ P('M28 18Q50 5 72 18L80 31Q85 59 62 64Q50 70 38 64Q15 59 20 31Z','#decdb0',ink,4)+
+ O(49,36,26,23,white)+P('M43 12L49 25L44 31L55 40L51 47M45 31L35 33L29 29','none','#b59178',2.6)+
+ P('M21 43Q32 64 62 56Q73 53 79 43','none',scarf,5))
 }
 asset(
   'chaser.raven.body',

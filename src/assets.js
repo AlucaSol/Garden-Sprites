@@ -20,7 +20,7 @@ export class AssetManager {
         return {}
       }
     }
-    const themes = ['himalaya', 'space', 'archipelago']
+    const themes = ['himalaya', 'space', 'archipelago','pyramids']
     const [base, custom, ...packs] = await Promise.all(['default', 'overrides', ...themes].map(read))
     for (const [i, pack] of packs.entries()) {
       const folder = themes[i]
@@ -72,11 +72,11 @@ export class AssetManager {
     this.revision++
     this.animatedTerrain = [...this.entries].some(
       ([key, item]) =>
-        item.frames > 1 && /^((himalaya|space|archipelago)\.)?(tile\.|wall\.|decor\.)/.test(key),
+        item.frames > 1 && /^((himalaya|space|archipelago|pyramids)\.)?(tile\.|wall\.|decor\.)/.test(key),
     )
   }
   useWorld(spec) {
-    const pack = spec?.archipelago
+    const pack=spec?.pyramids?this.pyramids:spec?.archipelago
       ? this.archipelago
       : spec?.space
         ? this.space

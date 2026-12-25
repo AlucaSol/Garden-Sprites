@@ -3,6 +3,7 @@ import { generate, random } from './levels.js'
 import { at, distance, adjacent, waterBlocks } from './grid.js'
 import { actor, active, move, chase, commitLog, blocked } from './motion.js'
 import { grounded } from './raven.js'
+import {rememberFloor,triggerPlates} from './pyramids.js'
 import { advanceTide } from './tide.js'
 import { advanceRays } from './ray.js'
 import { gardeners } from './gardeners.js'
@@ -98,6 +99,7 @@ export class Game {
     this.emit('tunnel', a, to)
   }
   timers(a) {
+    if(a.stun&&!--a.stun)a.state='walking'
     if (a.immune) a.immune--
     if (a.cooldown) a.cooldown--
     if (a.dead && !--a.dead) {
@@ -208,10 +210,16 @@ export class Game {
     }
     for (const a of this.actors) this.timers(a)
     if (m.tide) advanceTide(this)
+    if(m.temple)for(const a of this.actors)rememberFloor(m,a)
     for (const [i, p] of this.players.entries()) {
       if (!active(p)) continue
       p.last = at(m, p).i
       move(this, p, inputs[i])
+    }
+    // All feet arrive before a plate can change the board under another actor.
+    if(m.temple){
+      for(const a of this.chasers)if(active(a))chase(this,a)
+      triggerPlates(this)
     }
     // Resolve coverage after BOTH moves to avoid player-order bias.
     for (const p of this.players) {
@@ -247,12 +255,12 @@ export class Game {
     if (this.rays.length) advanceRays(this)
     for (const a of this.chasers) {
       if (!active(a)) continue
-      chase(this, a)
-      if (!active(a) || !grounded(a, this.tick)) continue
+      if(!m.temple)chase(this, a)
+      if (a.shifted===this.tick || !active(a) || !grounded(a, this.tick)) continue
       let alert = false
       for (const p of this.players) {
         if (
-          !active(p) ||
+          !active(p) || p.shifted===this.tick ||
           p.god ||
           at(m, p).safe ||
           waterBlocks(m, at(m, p).i, a.kind) ||

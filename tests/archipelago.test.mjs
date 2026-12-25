@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { Game } from '../src/game.js'
 import { generate } from '../src/levels.js'
-import { HZ, SCORE, LEVEL_COUNT } from '../src/config.js'
+import { HZ, SCORE, ARCHIPELAGO_END } from '../src/config.js'
 import { active, at, distance, flood, route } from '../src/grid.js'
 import { setTide, FADE } from '../src/tide.js'
 import { Replica, snapshot } from '../src/network.js'
@@ -18,7 +18,7 @@ function until(g, condition) {
   assert.ok(condition())
 }
 test('Archipelago unlocks after Space and recognises previous level 90 finishes', () => {
-  assert.equal(LEVEL_COUNT, 120)
+  assert.equal(ARCHIPELAGO_END, 120)
   assert.doesNotMatch(levelGrid(90, 90), /Archipelago/)
   assert.match(levelGrid(91, 91), /Sunrise Cay/)
   assert.doesNotMatch(levelGrid(91, 91), /Palm Passage/)

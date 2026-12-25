@@ -770,6 +770,36 @@ tr:last-child td {
     margin-left: 0.25rem;
   }
 }
+.worlds:has(button:nth-child(5)){width:100%;font-size:.87rem}
+.worlds button:nth-child(5)[aria-pressed='true'] {background:#733c24}
+.temples .level {
+ background:linear-gradient(#ffefb5,#f9c65a);
+ color:#5d2c1e;
+ border-color:#713615;
+ box-shadow:0 .19rem #77421d,inset 0 -.2rem #e49832;
+}
+.temples .chosen {background:linear-gradient(#246089,#12395e);color:#ffe49e}
+#garden.pyramids{background:#211634}
+.pyramids aside{
+  background:linear-gradient(#ffe6a7,#fff5db 53%,#efbf70);
+  color:#243454; --muted:#6e472d;
+  border-color:#183457;
+  box-shadow:inset .24rem 0 #d6942e;
+  gap:.8rem;
+}
+.pyramids .player{border-color:#d69c45}
+.pyramids #countdown{background:#123551e8;border-color:#ffd667}
+.pyramids meter::-webkit-meter-optimum-value{background:#007973}
+@media (max-height:530px) and (orientation:landscape) {
+ .pyramids aside {gap:.27rem;padding-block:.36rem}
+ .pyramids .player img {display:none}
+}
+@media(max-width:600px) and (orientation:portrait){
+ .pyramids aside{font-size:.66rem;gap:.2rem;padding-inline:.2rem}
+ .pyramids aside h2{font-size:.87rem}
+ .pyramids aside label{max-width:4rem}
+ .pyramids aside footer button.btn{padding-inline:.28rem}
+}
 .mountains .level {
   background: linear-gradient(#fff, #d8e7fc);
   border-color: #345477;

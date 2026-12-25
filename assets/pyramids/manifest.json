@@ -1,0 +1,116 @@
+{
+  "tile.lawn": {
+    "src": "tile-lawn.svg"
+  },
+  "decor.star": {
+    "src": "decor-star.svg"
+  },
+  "tile.path.dirt": {
+    "src": "tile-path-dirt.svg"
+  },
+  "tile.path.grass": {
+    "src": "tile-path-grass.svg"
+  },
+  "tile.path.dirt.1": {
+    "src": "tile-path-dirt-1.svg"
+  },
+  "tile.path.grass.1": {
+    "src": "tile-path-grass-1.svg"
+  },
+  "tile.path.dirt.2": {
+    "src": "tile-path-dirt-2.svg"
+  },
+  "tile.path.grass.2": {
+    "src": "tile-path-grass-2.svg"
+  },
+  "tile.path.dirt.3": {
+    "src": "tile-path-dirt-3.svg"
+  },
+  "tile.path.grass.3": {
+    "src": "tile-path-grass-3.svg"
+  },
+  "wall.hedge.corner": {
+    "src": "wall-hedge-corner.svg"
+  },
+  "wall.hedge.straight": {
+    "src": "wall-hedge-straight.svg"
+  },
+  "wall.hedge.end": {
+    "src": "wall-hedge-end.svg"
+  },
+  "wall.hedge.junction": {
+    "src": "wall-hedge-junction.svg"
+  },
+  "wall.rim": {
+    "src": "wall-rim.svg"
+  },
+  "wall.seal": {
+    "src": "wall-seal.svg"
+  },
+  "decor.horizon": {
+    "src": "decor-horizon.svg"
+  },
+  "decor.wings": {
+    "src": "decor-wings.svg"
+  },
+  "wall.rising": {
+    "src": "wall-rising.svg"
+  },
+  "wall.lowered": {
+    "src": "wall-lowered.svg"
+  },
+  "safe.thorns.closed": {
+    "src": "safe-thorns-closed.svg"
+  },
+  "exit.closed": {
+    "src": "exit-closed.svg"
+  },
+  "exit.open": {
+    "src": "exit-open.svg"
+  },
+  "decor.flower.pink": {
+    "src": "decor-flower-pink.svg"
+  },
+  "decor.flower.blue": {
+    "src": "decor-flower-blue.svg"
+  },
+  "decor.flower.yellow": {
+    "src": "decor-flower-yellow.svg"
+  },
+  "chaser.beetle.body": {
+    "src": "chaser-beetle-body.svg"
+  },
+  "chaser.mummy.body": {
+    "src": "chaser-mummy-body.svg"
+  },
+  "effect.dazed": {
+    "src": "effect-dazed.svg"
+  },
+  "plate.0": {
+    "src": "plate-0.svg"
+  },
+  "trap.0": {
+    "src": "trap-0.svg"
+  },
+  "plate.1": {
+    "src": "plate-1.svg"
+  },
+  "trap.1": {
+    "src": "trap-1.svg"
+  },
+  "plate.2": {
+    "src": "plate-2.svg"
+  },
+  "trap.2": {
+    "src": "trap-2.svg"
+  },
+  "plate.3": {
+    "src": "plate-3.svg"
+  },
+  "trap.3": {
+    "src": "trap-3.svg"
+  },
+  "trap.spikes": {
+    "src": "trap-spikes.svg"
+  }
+}

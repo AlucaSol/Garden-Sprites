@@ -4,7 +4,7 @@ import { Renderer } from './render.js'
 import { Controls } from './input.js'
 import { Game } from './game.js'
 import { fullscreen } from './device.js'
-import { SPACE_END, HZ, LEVEL_COUNT, UNLOCK_ALL, LEVEL_NAMES } from './config.js'
+import { ARCHIPELAGO_END,SPACE_END, HZ, LEVEL_COUNT, UNLOCK_ALL, LEVEL_NAMES } from './config.js'
 import { Room, Replica, RemoteInput, snapshot, sanitize } from './network.js'
 import {
   $,
@@ -171,7 +171,7 @@ function local() {
     '<p>' +
       levelName(level) +
       '</p>' +
-      (level > SPACE_END
+      (level>ARCHIPELAGO_END ? '<p>Round plates fire matching spikes.'+(level%2===0?' Each press also swaps the raised and lowered arrow walls.':'')+' Watch for mummies waiting beside walls.</p>':level > SPACE_END
         ? '<p>Turn the sandy paths green to open the treasure chest. Cross at low tide and wait on planks when the water rises.</p>'
         : '') +
       stack(primary('solo', 'One Player', 'solo') + btn('duo', 'Two Players', 'duo')) +

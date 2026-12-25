@@ -1,4 +1,5 @@
 import { GAIT, TURN, BLOOM, FLOW, HZ, TUNNEL } from './config.js'
+import {PLATE_COOLDOWN,WARNING,SPIKES} from './pyramids.js'
 import { FADE } from './tide.js'
 import { Landscape } from './landscape.js'
 import { elevation } from './raven.js'
@@ -111,7 +112,11 @@ export class Renderer {
         z = m.cells[j]
       curtain((a.x + z.x) / 2, (a.y + z.y) / 2, a.y === z.y)
     }
-    if (m.tide) {
+    if(m.temple){
+      this.drawTemple(g,t)
+      if(m.open)this.oval(exit.x,exit.y,.62,.62,'#e7ffadb0')
+      draw(m.open?'exit.open':'exit.closed',exit.x,exit.y,1.06)
+    }else if (m.tide) {
       if (m.open) this.oval(exit.x, exit.y, 0.61, 0.61, '#fffda8aa')
       draw(m.open ? 'exit.open' : 'exit.closed', exit.x, exit.y, 1.09, 1.09, 0.04 * Math.sin(t * 4))
     } else if (m.landing) {
@@ -267,12 +272,55 @@ export class Renderer {
       this.line(x - 0.078, y + 0.078, 0.156, -0.156, 0.065, '#ff806b')
     }
   }
+  drawTemple(g,t){
+    const {cells,temple}=g.map,{ctx:c,paint:draw}=this
+    const lift=temple.changedAt===null?1:ease(clamp((g.tick-temple.changedAt)/10,0,1))
+    for(const id of temple.gates){
+      const {x,y,raised}=cells[id], h=raised?lift:1-lift
+      draw('wall.lowered',x,y,1)
+      if(h>0)draw('wall.rising',x,y+.13*(1-h),1,.64+.36*h,0,h)
+    }
+    for(const [i,p] of temple.plates.entries()){
+      const {x,y}=cells[p.id],age=p.last==null?Infinity:g.tick-p.last
+      const ready=age>=PLATE_COOLDOWN
+      draw('plate.'+i,x,y,p.held?.69:.84,p.held?.69:.84,0,ready?1:.56)
+      if(!ready){
+        c.save()
+        c.lineWidth=.063
+        c.strokeStyle='#fffac0'
+        c.beginPath();c.arc(x,y,.408,-pi/2,-pi/2+2*pi*age/PLATE_COOLDOWN);c.stroke()
+        c.restore()
+      }
+      for(const id of p.targets){
+        const dest=cells[id]
+        draw('trap.'+i,dest.x,dest.y,.86)
+        if(age<WARNING+SPIKES){
+          c.fillStyle=age<WARNING?'rgba(255,74,24,'+(.45+.27*Math.sin(age*1.3))+')':'#ee31288a'
+          c.fillRect(dest.x-.48,dest.y-.48,.96,.96)
+          if(age<WARNING){
+            this.line(dest.x,dest.y-.26,0,.29,.13,'#fff4b5')
+            this.oval(dest.x,dest.y+.21,.08,.08,'#fff4b5')
+          }else{
+            const k=clamp(Math.min(age-WARNING+1,WARNING+SPIKES-age)/4,0,1)
+            draw('trap.spikes',dest.x,dest.y+.22*(1-k),.97,.54+.46*k)
+          }
+        }
+      }
+    }
+  }
   drawActor(g, a, t, dt) {
     const { ctx: c, paint: draw } = this,
       i = g.players.indexOf(a),
       isPlayer = i >= 0
     if (!active(a)) {
       this.views.delete(a)
+      if(a.stun){
+        draw('chaser.'+a.kind+'.body',a.x,a.y,1.04,1.04,a.angle,.5)
+        for(let k=0;k<3;k++){
+          const theta=t*5+k*2*pi/3
+          draw('effect.dazed',a.x+.37*Math.cos(theta),a.y-.52+.14*Math.sin(theta),.29,.29,-theta)
+        }
+      }
       if (a.sunk != null || a.returning != null) {
         const alpha = clamp(
           a.sunk != null ? 1 - (g.tick - a.sunk) / FADE : (g.tick - a.returning) / FADE,
@@ -313,6 +361,9 @@ export class Renderer {
     const offset =
       isPlayer && mate && active(mate) ? (i ? 1 : -1) * Math.max(0, 0.31 - distance(mate, a) * 0.52) : 0
     c.save()
+    if(a.state==='waiting'&&a.kind==='mummy'){
+      c.translate(-Math.sin(a.angle)*.17,Math.cos(a.angle)*.17)
+    }
     if (offset) {
       const across = Math.abs(Math.cos(v.angle)) > 0.69
       c.translate(across ? offset : 0, across ? 0 : offset)
@@ -330,7 +381,7 @@ export class Renderer {
     if (a.hop) c.scale(1 + height * 0.32, 1 + height * 0.32)
     if (a.state === 'aiming') v.angle = a.angle
     c.rotate(v.angle)
-    const swing = a.hop ? 0 : Math.sin(v.gait)
+    const swing = a.hop || a.state==='waiting' ? 0 : Math.sin(v.gait)
     for (const side of [-1, 1]) {
       if (bug(a.kind) && !g.map.tide) {
         for (let j = -1; j <= 1; j++) {
@@ -352,6 +403,12 @@ export class Renderer {
     const hop = ['crow', 'raven'].includes(a.kind) ? Math.abs(swing) * 0.075 : 0
     draw(key, 0, -hop, isPlayer ? 0.98 + Math.sin(t * 3) * 0.008 : 1.04 + hop)
     c.restore()
+    if(a.state==='sprinting'){
+      for(const side of [-1,1]){
+        const x=Math.sin(a.angle),y=-Math.cos(a.angle)
+        this.line(v.x-.25*x+side*.31*y,v.y-.25*y-side*.31*x,-.52*x,-.52*y,.056,'#fff8a1cc')
+      }
+    }
     if (a.state === 'aiming') {
       const x = v.x + Math.sin(v.angle) * 0.47,
         y = v.y - Math.cos(v.angle) * 0.47

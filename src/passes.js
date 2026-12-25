@@ -2,12 +2,8 @@ import { PASS_LAYOUTS } from './config.js'
 import { flood, route, waterBlocks } from './grid.js'
 import { hopOptions } from './raven.js'
 
-export function carvePasses(m, carve, rand, pick) {
-  const { w, cells } = m
-  const [north, south, left, right, diagonal] = PASS_LAYOUTS[m.n]
-  m.logs = []
-  m.groups = []
-  // Keep the landing bay's perimeter intact except for its two existing doors.
+export function carveChambers(m,carve,rand,pick,north,south){
+  const {w,cells}=m
   const bordersBay = (id) => m.landing && cells[id].edges.some((j) => cells[j].landing)
   // Build a separate maze in each region.
   function valley(x0, x1, y0, region) {
@@ -34,13 +30,22 @@ export function carvePasses(m, carve, rand, pick) {
       }
     }
     const walls = gaps.filter((id) => cells[id].wall)
-    for (let i = 0; walls.length && i < Math.ceil((x1 - x0 + 1) / 6); i++)
+    for (let i = 0; walls.length && i < Math.ceil((x1 - x0 + 1) / (m.spec.pyramids?3:6)); i++)
       carve(walls.splice(Math.floor(rand() * walls.length), 1)[0])
   }
   valley(1, north - 1, 1, 0)
   valley(north + 1, w - 2, 1, 1)
   valley(1, south - 1, 7, 2)
   valley(south + 1, w - 2, 7, 3)
+}
+export function carvePasses(m, carve, rand, pick) {
+  const { w, cells } = m
+  const [north, south, left, right, diagonal] = PASS_LAYOUTS[m.n]
+  m.logs = []
+  m.groups = []
+  // Preserve the landing bay's perimeter intact except for its two existing doors.
+  const bordersBay = (id) => m.landing && cells[id].edges.some((j) => cells[j].landing)
+  carveChambers(m,carve,rand,pick,north,south)
   function pass(x, y, vertical, count = 1) {
     const group = m.groups.length
     const members = []

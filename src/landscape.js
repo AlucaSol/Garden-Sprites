@@ -9,7 +9,7 @@ const GROW_TICKS = 8
 function pathKey(m, cell, grass) {
   const key = grass ? 'tile.path.grass' : 'tile.path.dirt'
   const variant =
-    (m.spec.mountain || m.spec.space || m.spec.archipelago) && (cell.i * 17 + cell.x * cell.y + m.seed) % 4
+    (m.spec.mountain || m.spec.space || m.spec.archipelago || m.temple) && (cell.i * 17 + cell.x * cell.y + m.seed) % 4
   return variant ? key + '.' + variant : key
 }
 // The backing canvas uses the world transform so scenery needs one unscaled blit.
@@ -52,13 +52,13 @@ export class Landscape {
           const v = Math.abs(x * 157 + y * 269 + x * y * 13 + 17 * y * y)
           if (v % 5 === 2 || (cell && v % 7 === 0))
             this.decor.push({
-              key: m.spec.space ? (v % 13 === 0 ? 'decor.planet' : 'decor.star') : flowers[v % 3],
+              key:m.temple?"decor.star": m.spec.space ? (v % 13 === 0 ? 'decor.planet' : 'decor.star') : flowers[v % 3],
               x: x + ((v % 8) - 4) * 0.07,
               y: y + ((v % 11) - 5) * 0.044,
               v,
             })
         } else if (cell.wall) {
-          c.fillStyle = m.spec.space ? '#161137' : m.spec.mountain ? '#bed1ed' : '#467f39'
+          c.fillStyle = m.temple?'#592b25':m.spec.space ? '#161137' : m.spec.mountain ? '#bed1ed' : '#467f39'
           c.fillRect(x - 0.51, y - 0.51, 1.02, 1.02)
           const i = cell.i,
             sides = adjacent(m, i).filter((j) => m.cells[j].wall && !m.cells[j].lawn)
@@ -75,10 +75,15 @@ export class Landscape {
             x,
             y,
             i,
-            key: m.spec.space && cell.edges.length < 4 ? 'wall.rim' : 'wall.hedge.' + shape,
+            key: (m.temple||m.spec.space) && cell.edges.length<4?'wall.rim':m.temple?
+             ((i*7+m.seed)%11===2?'wall.seal':'wall.hedge.'+['corner','straight','corner','straight','end','junction'][(i*11+x*y+m.seed)%6]):'wall.hedge.'+shape,
           })
-        } else this.draw(pathKey(m, cell, !cell.required), x, y, 1.035)
+        } else this.draw(pathKey(m, cell, !cell.required&&!cell.gate), x, y, 1.035)
       }
+    if(m.temple){
+      this.draw('decor.horizon',m.w/2-0.5,-1.28,9,1.6)
+      this.draw('decor.wings',m.w/2-0.5,m.h+.19,4,.97)
+    }
     if (m.spec.space) {
       this.draw('decor.planet', 3, -1.25, 1.45, 1.45, -0.12)
       this.draw('decor.planet', m.w - 4, m.h + 0.17, 1.08, 1.08, 0.16)
@@ -88,6 +93,7 @@ export class Landscape {
     this.count = 0
   }
   staticHedge(cell) {
+    if(this.map.temple){this.draw(cell.key,cell.x,cell.y,1.015);return}
     const c = this.ctx
     c.fillStyle = this.map.spec.mountain ? '#23366245' : '#3f412750'
     c.beginPath()
@@ -120,7 +126,7 @@ export class Landscape {
   grow(cell, paired) {
     const c = this.ctx
     this.terrain[cell.i] = 2
-    if (cell.i % 3 === 1) {
+    if (cell.i % 3 === 1 && !(this.map.temple&&cell.object)) {
       const shared = paired && cell.growers === (PINK | BLUE)
       if (shared && !this.sharedReady) this.prepareSharedFlower()
       const key = shared ? null : paired ? playerFlowers[cell.growers] : flowers[(cell.i % 5) % 3]
@@ -142,7 +148,7 @@ export class Landscape {
     const anim = this.assets.animatedTerrain ? g.tick : 0
     if (
       this.map !== m ||
-      (!m.logs && !m.tide && this.revision !== m.revision) ||
+      (!m.logs && !m.tide && !m.temple && this.revision !== m.revision) ||
       this.assetRevision !== this.assets.revision ||
       this.canvas.width !== canvas.width ||
       this.canvas.height !== canvas.height ||
@@ -199,6 +205,6 @@ export class Landscape {
         c.restore()
       }
     }
-    for (const cell of this.walls) if (near(cell)) this.hedge(draw, cell, Math.sin(t * 21 + cell.i) * 0.027)
+    if(!m.temple)for (const cell of this.walls) if (near(cell)) this.hedge(draw, cell, Math.sin(t * 21 + cell.i) * 0.027)
   }
 }
