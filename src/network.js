@@ -1,4 +1,4 @@
-import { HZ, LEVEL_COUNT } from './config.js'
+import { HZ, LEVEL_COUNT, PYRAMIDS_END } from './config.js'
 import { setWalls, STUN } from './pyramids.js'
 import { setTide } from './tide.js'
 import { Game } from './game.js'
@@ -119,7 +119,7 @@ export class Replica {
           v.slice(1).every(Number.isFinite),
       ) ||
       s.actors.length < 2 ||
-      s.actors.length > 5 ||
+      s.actors.length > (s.n > PYRAMIDS_END ? 6 : 5) ||
       !s.actors.every(
         (a) => Array.isArray(a) && a.every((v) => v == null || typeof v === 'boolean' || Number.isFinite(v)),
       )

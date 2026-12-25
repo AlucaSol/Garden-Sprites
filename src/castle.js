@@ -1,4 +1,5 @@
 import { flood, distance } from './grid.js'
+import { batPerch } from './keep.js'
 
 // Gallery row, widths of the north and south wards (in two-tile units),
 // boulder destination (0 = through), and which corner contains a refuge.
@@ -230,12 +231,17 @@ export function carveCastle(m, open, pick, rand) {
   Object.assign(open(m.end), { required: false, exit: true })
   // Separate circuits mean no two suits of armour ever meet.
   const guards = wards.filter((r) => r.guardSide || r.gauntlet)
+  let batSide = -1
   for (const kind of spec.enemies) {
     if (kind === 'bat') {
       const c = pick(
-        cells.filter((c) => c.wall && !c.object && c.edges.length === 4 && distance(c, m.cells[m.start]) > 9),
+        cells.filter(
+          (c) => batPerch(m, c) && (c.x - (m.w >> 1)) * batSide >= 4 && distance(c, m.cells[m.start]) > 9,
+        ),
       )
-      m.spawns.push({ kind, id: c.i })
+      if (!c) return
+      m.spawns.push({ kind, id: c.i, side: batSide })
+      batSide = 1
     } else {
       const ward = guards[0] ?? pick(wards.filter((r) => !r.refuge && !r.patrol && r.left > 1))
       guards.shift()
@@ -281,9 +287,12 @@ export function validCastle(m) {
       return false
   }
   const patrol = new Set()
-  for (const { kind, id, loop } of spawns) {
+  const sides = new Set()
+  for (const { kind, id, loop, side } of spawns) {
     if (kind === 'bat') {
-      if (!cells[id].wall) return false
+      if (!batPerch(m, cells[id]) || ![-1, 1].includes(side) || (cells[id].x - (w >> 1)) * side < 4)
+        return false
+      sides.add(side)
       continue
     }
     if (!loop?.includes(id) || loop.length < 8) return false
@@ -298,6 +307,7 @@ export function validCastle(m) {
       patrol.add(i)
     }
   }
+  if (sides.size !== 2) return false
   const main = cells.find((c) => c.gallery)
   if (!main) return false
   const reach = flood(m, main.i, 'knight')

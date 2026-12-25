@@ -40,8 +40,12 @@ export class Game {
     this.chasers = m.spawns.map((s) => {
       const a = actor(s.kind, m.cells[s.id])
       if (s.loop) Object.assign(a, { loop: s.loop, index: s.loop.indexOf(s.id), state: 'patrolling' })
-      if (s.kind === 'bat')
-        Object.assign(a, { state: 'resting', wait: 4 * HZ + Math.floor(this.rand() * (4 * HZ + 1)) })
+      if (s.kind === 'bat') {
+        // Alternate which side launches first and stagger the opening flights.
+        const early = s.side === (level % 2 ? -1 : 1)
+        const wait = Math.round((4 + this.rand() * 1.5 + (early ? 0 : 2.5)) * HZ)
+        Object.assign(a, { side: s.side, state: 'resting', wait })
+      }
       return a
     })
     this.actors = [...this.players, ...this.chasers]

@@ -145,7 +145,7 @@ export function howTo() {
     ],
     [
       'castle.chaser.bat.body',
-      'Bats fly over walls, then fold their wings to rest. Avoid standing in a straight corridor beside a sleeping bat.',
+      'Two bats patrol opposite sides of the castle. They can fly over walls but never roost beside the start. Step out of their line before they take off.',
     ],
     [
       'pyramids.plate.0',

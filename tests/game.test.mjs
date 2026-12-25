@@ -23,7 +23,7 @@ test('exactly 180 deterministic, validated layouts', () => {
     const m = generate(n)
     assert.ok(validate(m))
     assert.deepEqual(m, generate(n))
-    assert.ok(m.spawns.length <= 3)
+    assert.ok(m.spawns.length <= (m.castle ? 4 : 3))
     assert.equal(m.spec.families.length, n <= 3 ? 0 : n <= 19 ? 1 : 2)
     assert.equal(
       m.total,

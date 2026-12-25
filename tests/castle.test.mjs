@@ -5,7 +5,7 @@ import { Game } from '../src/game.js'
 import { generate, validate } from '../src/levels.js'
 import { HZ, SPEED, SCORE, LEVEL_COUNT } from '../src/config.js'
 import { at, canCross, neighbors, distance, flood } from '../src/grid.js'
-import { roll, SPIN, stones } from '../src/keep.js'
+import { batPerch, roll, SPIN, stones } from '../src/keep.js'
 import { snapshot, Replica } from '../src/network.js'
 import { levelGrid, results, restoreProgress } from '../src/ui.js'
 
@@ -146,21 +146,88 @@ test('patrol distance is constant and bats fly strictly axially between 4–8 se
   }
   assert.ok(rests >= 5)
 })
-test('a perched bat targets a gardener in an adjacent open corridor', () => {
-  const g = new Game(151),
-    m = g.map,
-    bat = g.chasers.at(-1)
-  const perch = m.cells.find(
-    (c) => c.wall && !c.object && m.cells[c.i + 1]?.required && m.cells[c.i + 2]?.required,
-  )
-  put(bat, perch)
-  put(g.players[0], m.cells[perch.i + 2])
-  bat.wait = 0
+test('both bats dive into a clear adjacent corridor in their own half', () => {
+  const g = new Game(151, 2),
+    m = g.map
+  const bats = g.chasers.filter((a) => a.kind === 'bat')
+  for (const [k, bat] of bats.entries()) {
+    const perch = m.cells.find(
+      (c) =>
+        batPerch(m, c) &&
+        c.x * bat.side >= (m.w >> 1) * bat.side + 4 &&
+        m.cells[c.i + 1]?.required &&
+        m.cells[c.i + 2]?.required,
+    )
+    put(bat, perch)
+    put(g.players[k], m.cells[perch.i + 2])
+    bat.wait = 0
+  }
   g.step()
-  assert.equal(bat.flight[0], perch.i + 2)
+  for (const [k, bat] of bats.entries()) assert.equal(bat.flight[0], at(m, g.players[k]).i)
   advance(g, 25)
-  assert.equal(g.players[0].catches, 1)
+  assert.deepEqual(
+    g.players.map((p) => p.catches),
+    [1, 1],
+  )
 })
+
+test('bats fly past the start and never perch on or around it', () => {
+  const g = new Game(153),
+    m = g.map,
+    start = m.cells[m.start]
+  const west = g.chasers.find((a) => a.side === -1)
+  const entrance = m.cells[m.start - m.w]
+  const near = (c) => Math.max(Math.abs(c.x - start.x), Math.abs(c.y - start.y)) <= 2
+  assert.ok(m.cells.some((c) => near(c) && c.wall && c.edges.length === 4))
+  for (const c of m.cells.filter(near)) assert.ok(!batPerch(m, c))
+  // Put the player just inside the entrance so the next dive takes the
+  // bat into the protected area. It must keep moving until it leaves.
+  const perch = m.cells[entrance.i - 3 * m.w]
+  assert.ok(batPerch(m, perch))
+  put(west, perch)
+  put(g.players[0], entrance)
+  west.wait = 0
+  g.step()
+  assert.equal(west.flight[0], entrance.i)
+  let passed = false
+  for (let i = 0; i < 160 && west.state === 'flying'; i++) {
+    const old = { x: west.x, y: west.y }
+    g.step()
+    if (near(west)) {
+      passed = true
+      assert.equal(west.state, 'flying')
+      assert.ok(distance(old, west) > 0)
+    }
+  }
+  assert.ok(passed)
+  assert.equal(west.state, 'resting')
+  assert.ok(!near(west))
+})
+
+test('opposite bats keep separate routes across every castle even with one shared target', () => {
+  for (let n = 151; n <= 180; n++) {
+    const g = new Game(n),
+      m = g.map,
+      start = m.cells[m.start],
+      mid = m.w >> 1
+    const bats = g.chasers.filter((a) => a.kind === 'bat')
+    assert.equal(bats.length, 2)
+    const [west, east] = bats
+    assert.ok(Math.abs(west.wait - east.wait) >= HZ)
+    const centre = m.cells.filter((c) => c.required && !c.zone && Math.abs(c.x - mid) <= 1)
+    for (let t = 0; t < 3000; t++) {
+      if (t % 180 === 0) put(g.players[0], centre[(t / 180) % centre.length])
+      g.step()
+      assert.ok(west.x <= mid && east.x >= mid && east.x - west.x >= 4)
+      for (const bat of bats) {
+        const perch = bat.flight?.length ? m.cells[bat.flight.at(-1)] : at(m, bat)
+        assert.ok(perch.wall && !perch.object)
+        assert.ok(Math.max(Math.abs(start.x - perch.x), Math.abs(start.y - perch.y)) > 2)
+      }
+    }
+  }
+})
+
 test('online snapshots reproduce turning doors, boulders, patrols and crush effects', () => {
   const g = new Game(180, 2),
     r = new Replica()
@@ -173,7 +240,12 @@ test('online snapshots reproduce turning doors, boulders, patrols and crush effe
   assert.deepEqual(r.game.map.castle, g.map.castle)
   assert.deepEqual(stones(r.game.map, r.game.tick), stones(g.map, g.tick))
   assert.equal(r.game.players[1].squashed, true)
-  assert.equal(r.game.chasers.at(-1).state, g.chasers.at(-1).state)
+  assert.equal(r.game.actors.length, 6)
+  assert.equal(r.game.chasers.filter((a) => a.kind === 'bat').length, 2)
+  for (const [i, a] of g.chasers.entries()) {
+    assert.equal(r.game.chasers[i].state, a.state)
+    assert.ok(distance(r.game.chasers[i], a) < 0.001)
+  }
   packet.castle.turns[0] = g.tick + 99
   assert.ok(!r.accept({ ...packet, seq: 2 }))
 })

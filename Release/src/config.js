@@ -318,7 +318,7 @@ export function progression(n) {
       width: 25,
       height: 17,
       families: ['turnstiles', 'boulders'],
-      enemies: level <= 3 ? ['knight', 'bat'] : ['knight', 'knight', 'bat'],
+      enemies: level <= 3 ? ['knight', 'bat', 'bat'] : ['knight', 'knight', 'bat', 'bat'],
       speed: SPEED,
     }
   }

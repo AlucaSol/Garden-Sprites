@@ -53,7 +53,7 @@ The green alien sprints on sight, the winged alien hops walls, and the orange gu
 
 - Walk into a spinning wall in the direction of the arrow. It carries you through, even if you release the controls. Both gardeners can cross together. Only gardeners can use the walls.
 - A shield marks a refuge. Wait there until the knight passes the exit. The suits of armour patrol separate circuits at 80% of your speed.
-- Bats fly over walls at half your speed. They rest on walls for four to eight seconds. Step out of their line before they take off.
+- Two bats patrol opposite halves of each castle. They can hunt down the middle, but keep at least four columns apart. They fly at half your speed and rest for four to eight seconds. Bats can fly past the start, but never land within two tiles of it.
 - A doorway flashes for one second before releasing a boulder. Duck into a cell with a shackle to let it pass. Boulders roll into dark doorways or drop into pits. A hit costs 100 points and sends you back to the entrance.
 
 Clear the highest unlocked level to unlock the next. **Debug mode** temporarily unlocks everything. Press **Space** during a local round to toggle wall and enemy immunity for all local gardeners. Objectives still apply. Debug selection alone does not change saved unlocks. For development, set `UNLOCK_ALL` in `src/config.js`.

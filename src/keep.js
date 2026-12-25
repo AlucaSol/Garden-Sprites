@@ -74,16 +74,45 @@ export function roll(g) {
   }
 }
 
+// Keep the starting tile and both surrounding rings free of roosts,
+// including the diagonal wall beside the entrance. A bat can fly over them.
+export function batPerch(m, c) {
+  const start = m.cells[m.start]
+  return (
+    c?.wall &&
+    !c.object &&
+    c.edges.length === 4 &&
+    Math.max(Math.abs(c.x - start.x), Math.abs(c.y - start.y)) > 2
+  )
+}
+
+// Each bat covers its own half. Either can hunt along the centre column,
+// but leave four columns between their routes. Since all segments are
+// cardinal, checking their endpoints also protects the whole flight.
+function flightLimit(g, a) {
+  const m = g.map
+  let limit = (m.w >> 1) * a.side
+  for (const other of g.chasers) {
+    if (other === a || other.kind !== 'bat') continue
+    limit = Math.max(limit, other.x * a.side + 4)
+    for (const i of other.flight ?? []) limit = Math.max(limit, m.cells[i].x * a.side + 4)
+  }
+  return limit
+}
+
 function fly(g, a) {
   const m = g.map,
     roost = at(m, a)
+  const limit = flightLimit(g, a)
+  const inRange = (c) => c.x * a.side >= limit
   const targets = g.players
-    .filter((p) => active(p) && !p.god && !at(m, p).safe && !at(m, p).zone)
+    .filter((p) => active(p) && !p.god && !p.immune)
     .map((p) => at(m, p))
+    .filter((c) => inRange(c) && !c.safe && !c.zone && !c.gate)
     .sort((p, q) => distance(a, p) - distance(a, q))
   const target = targets[0]
   const pick = (list) => list[Math.floor(g.rand() * list.length)]
-  const walls = m.cells.filter((c) => c.wall && !c.object && c.edges.length === 4)
+  const walls = m.cells.filter((c) => c !== roost && inRange(c) && batPerch(m, c))
   // A clear corridor immediately beside this perch permits an aimed dive.
   // Otherwise choose a nearby wall in the general direction of a gardener.
   const sight = target && (target.x === roost.x || target.y === roost.y)
@@ -106,7 +135,7 @@ function fly(g, a) {
       ((target.x === roost.x && c.x === roost.x) || (target.y === roost.y && c.y === roost.y))
     )
       return false
-    return d >= 6 && d <= 11 && c !== roost
+    return d >= 6 && d <= 11
   })
   if (target) options.sort((u, v) => distance(u, target) - distance(v, target))
   const dest = pick(options.slice(0, target ? 12 : options.length)) ?? pick(walls)
