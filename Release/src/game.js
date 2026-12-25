@@ -3,6 +3,7 @@ import { generate, random } from './levels.js'
 import { at, distance, adjacent, waterBlocks } from './grid.js'
 import { actor, active, move, chase, commitLog, blocked } from './motion.js'
 import { grounded } from './raven.js'
+import { advanceTide } from './tide.js'
 import { advanceRays } from './ray.js'
 import { gardeners } from './gardeners.js'
 
@@ -73,8 +74,8 @@ export class Game {
     c.since = this.tick
     this.grown++
   }
-  catchPlayer(p) {
-    if (!active(p) || p.immune || p.god || at(this.map, p).safe) return
+  catchPlayer(p, flooded = false) {
+    if (!active(p) || (p.immune && !flooded) || p.god || at(this.map, p).safe) return
     p.dead = HZ
     p.launch = 0
     p.catches++
@@ -206,6 +207,7 @@ export class Game {
       return
     }
     for (const a of this.actors) this.timers(a)
+    if (m.tide) advanceTide(this)
     for (const [i, p] of this.players.entries()) {
       if (!active(p)) continue
       p.last = at(m, p).i

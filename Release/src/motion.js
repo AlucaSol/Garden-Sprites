@@ -200,6 +200,15 @@ export function chase(g, a) {
     if (a.next !== here.i && a.next !== -1 && !canCross(m, here.i, a.next, a.kind)) a.next = here.i
     a.plan = null
   }
+  if (here.tidal && m.tide.danger) {
+    // Turn back at the nearest centre before following the shortest dry route.
+    if (a.state !== 'retreating' || a.next < 0) {
+      a.next = distance(a, here) > 0.001 ? here.i : here.escape
+      a.state = 'retreating'
+      a.plan = null
+      a.wait = 0
+    }
+  }
   if (a.wait) {
     if (a.kind === 'gunner' && a.next >= 0) {
       const to = m.cells[a.next]

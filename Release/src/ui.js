@@ -1,5 +1,5 @@
 import { tablet, padMarkup } from './device.js'
-import { LEVEL_COUNT, HIMALAYA_END, GARDEN_LEVELS, LEVEL_NAMES, HZ, SCORE } from './config.js'
+import { SPACE_END, LEVEL_COUNT, HIMALAYA_END, GARDEN_LEVELS, LEVEL_NAMES, HZ, SCORE } from './config.js'
 
 export const $ = (q) => document.querySelector(q)
 export const stamp = (ticks) =>
@@ -9,7 +9,13 @@ export const stamp = (ticks) =>
   '.' +
   Math.floor((ticks % HZ) / 3)
 export const levelName = (n) =>
-  (n > HIMALAYA_END ? 'Outer Space · ' : n > GARDEN_LEVELS ? 'Himalayas · ' : 'Level ') +
+  (n > SPACE_END
+    ? 'Archipelago · '
+    : n > HIMALAYA_END
+      ? 'Outer Space · '
+      : n > GARDEN_LEVELS
+        ? 'Himalayas · '
+        : 'Level ') +
   n +
   ' · ' +
   LEVEL_NAMES[n - 1]
@@ -21,13 +27,15 @@ export function save(data) {
   }
 }
 export function restoreProgress(old, touch) {
-  const initial = { worlds: 3, touch, master: 65, effects: 75, music: 22, unlocked: 1, best: {}, selected: 1 }
+  const initial = { worlds: 4, touch, master: 65, effects: 75, music: 22, unlocked: 1, best: {}, selected: 1 }
   const data = { ...initial, ...old }
   if (!old?.worlds && data.unlocked === GARDEN_LEVELS && (data.best.solo30 || data.best.duo30))
     data.unlocked++
   if ((old?.worlds ?? 1) < 3 && data.unlocked === HIMALAYA_END && (data.best.solo60 || data.best.duo60))
     data.unlocked++
-  data.worlds = 3
+  if ((old?.worlds ?? 1) < 4 && data.unlocked === SPACE_END && (data.best.solo90 || data.best.duo90))
+    data.unlocked++
+  data.worlds = 4
   return data
 }
 export function load() {
@@ -62,8 +70,9 @@ export function levelGrid(max, level) {
     ['Garden', 0, ''],
     ['Himalayas', GARDEN_LEVELS, 'mountains'],
     ['Outer Space', HIMALAYA_END, 'cosmos'],
+    ['Archipelago', SPACE_END, 'isles'],
   ]
-  const index = level > HIMALAYA_END ? 2 : level > GARDEN_LEVELS ? 1 : 0
+  const index = worlds.filter(([, offset]) => level > offset).length - 1
   const [, start, style] = worlds[index]
   const tabs =
     max > GARDEN_LEVELS
@@ -107,6 +116,10 @@ export function howTo() {
     ],
     ['chaser.raven.body', 'A raven pauses before hopping a hedge. It can land inside a shelter.'],
     [
+      'archipelago.chaser.raven.body',
+      'In Archipelago, grow the sandy paths and leave through the treasure chest. Cross wet sand at low tide. When it flashes, reach land or planks before the water catches you.',
+    ],
+    [
       'space.chaser.gunner.body',
       'In Outer Space, dodge when a gunner flashes. Cyan shields stop shots. Finish the garden to light the exit portal.',
     ],
@@ -144,22 +157,24 @@ export function results(g, best, guest) {
     ? g.winner === -1
       ? 'A draw!'
       : 'Gardener ' + (g.winner + 1) + ' wins!'
-    : g.map.spec.space
-      ? 'Orbit restored!'
-      : g.map.spec.mountain
-        ? 'Mountain restored!'
-        : 'Garden restored!'
+    : g.map.spec.archipelago
+      ? 'Islands restored!'
+      : g.map.spec.space
+        ? 'Orbit restored!'
+        : g.map.spec.mountain
+          ? 'Mountain restored!'
+          : 'Garden restored!'
   return `<h2>${heading}</h2><p>${levelName(g.map.n)} · ${stamp(g.tick)}</p>
     <table><tr><th></th><th>Gardener 1</th>${duo ? '<th>Gardener 2</th>' : ''}</tr>
     ${row('Tiles grown · points', (p) => p.cells + ' · ' + ((p.cells - p.shared) * SCORE.cell + p.shared * SCORE.shared))}
-    ${row('Springs · points', (p) => p.water + ' · ' + p.water * SCORE.water)}
-    ${row('Other features · points', (p) => p.mechanics + ' · ' + p.mechanics * SCORE.mechanic)}
+    ${g.map.tide ? '' : row('Springs · points', (p) => p.water + ' · ' + p.water * SCORE.water)}
+    ${g.map.tide ? '' : row('Other features · points', (p) => p.mechanics + ' · ' + p.mechanics * SCORE.mechanic)}
     ${row('Catches · points', (p) => p.catches + ' · ' + p.catches * SCORE.catch)}
     ${row('Exit bonus', (p) => p.exit)}${row('Clean run', (p) => p.clean)}
     ${duo ? row('Round wins', (_, i) => g.wins[i]) : ''}
     ${row('Total score', (p) => p.score)}</table>
     <p>${duo ? '' : `Personal best · ${best.score} points · Fastest ${stamp(best.time)}`}</p>
-    ${guest ? '<p>Waiting for the host to choose a level.</p>' : `<div class="buttons">${btn('restart', 'Retry')}${g.map.n < LEVEL_COUNT ? primary('next', g.map.n === GARDEN_LEVELS ? 'Enter Himalayas' : g.map.n === HIMALAYA_END ? 'Enter Outer Space' : 'Next Level') : primary('home', 'Finish')}</div>`}
+    ${guest ? '<p>Waiting for the host to choose a level.</p>' : `<div class="buttons">${btn('restart', 'Retry')}${g.map.n < LEVEL_COUNT ? primary('next', g.map.n === GARDEN_LEVELS ? 'Enter Himalayas' : g.map.n === HIMALAYA_END ? 'Enter Outer Space' : g.map.n === SPACE_END ? 'Enter Archipelago' : 'Next Level') : primary('home', 'Finish')}</div>`}
     ${!guest && g.map.n < LEVEL_COUNT ? '<p class="next-hint">Press Space to continue</p>' : ''}${back('home', 'Return to Menu')}`
 }
 export class UI {
@@ -212,6 +227,7 @@ export class UI {
   }
   board(g, room, master, touch) {
     $('#garden').classList.toggle('mountain', !!g.map.spec.mountain)
+    $('#garden').classList.toggle('archipelago', !!g.map.tide)
     $('#garden').classList.toggle('space', !!g.map.spec.space)
     this.touch = touch
     $('#pads').innerHTML = touch ? padMarkup(g.players.length, room) : ''
@@ -219,8 +235,9 @@ export class UI {
     $('#garden').hidden = false
     $('#menu').hidden = true
     $('aside').innerHTML =
-      `<header><small>${g.map.spec.space ? 'OUTER SPACE · ' : g.map.spec.mountain ? 'HIMALAYAS · ' : ''}LEVEL ${g.map.n}</small><h2>${LEVEL_NAMES[g.map.n - 1]}</h2></header>
-      <div><div class="progress">${img('sprout')}<span id="percent"></span></div><meter min="0" max="100" aria-label="Garden completion"></meter></div>
+      `<header><small>${g.map.tide ? 'ARCHIPELAGO · ' : g.map.spec.space ? 'OUTER SPACE · ' : g.map.spec.mountain ? 'HIMALAYAS · ' : ''}LEVEL ${g.map.n}</small><h2>${LEVEL_NAMES[g.map.n - 1]}</h2></header>
+      <div><div class="progress">${img('sprout')}<span id="percent"></span></div><meter min="0" max="100" aria-label="Garden completion"></meter>
+      ${g.map.tide ? `<div id="tide">${img('tide.wave')}<span id="phase"></span><strong id="seconds"></strong></div>` : ''}</div>
       ${g.players
         .map(
           (p, i) => `<div class="player ${i ? 'two' : 'one'}">${img('ui.player.' + (i ? 'two' : 'one'))}
@@ -250,6 +267,12 @@ export class UI {
     const set = (id, n) => {
       const el = $(id)
       if (el.textContent !== String(n)) el.textContent = n
+    }
+    if (g.map.tide) {
+      const t = g.map.tide
+      set('#phase', t.phase)
+      set('#seconds', t.seconds + 's')
+      $('#tide').classList.toggle('danger', t.danger)
     }
     set('#percent', g.progress + '%')
     if ($('meter').value !== g.progress) $('meter').value = g.progress

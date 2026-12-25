@@ -1,0 +1,74 @@
+{
+  "chaser.beetle.body": {
+    "src": "chaser-beetle-body.svg"
+  },
+  "chaser.cat.body": {
+    "src": "chaser-cat-body.svg"
+  },
+  "chaser.crow.body": {
+    "src": "chaser-crow-body.svg"
+  },
+  "chaser.raven.body": {
+    "src": "chaser-raven-body.svg"
+  },
+  "decor.flower.yellow": {
+    "src": "decor-flower-yellow.svg"
+  },
+  "decor.flower.pink": {
+    "src": "decor-flower-pink.svg"
+  },
+  "decor.flower.blue": {
+    "src": "decor-flower-blue.svg"
+  },
+  "tile.path.dirt": {
+    "src": "tile-path-dirt.svg"
+  },
+  "tile.path.grass": {
+    "src": "tile-path-grass.svg"
+  },
+  "tile.path.dirt.1": {
+    "src": "tile-path-dirt-1.svg"
+  },
+  "tile.path.grass.1": {
+    "src": "tile-path-grass-1.svg"
+  },
+  "tile.path.dirt.2": {
+    "src": "tile-path-dirt-2.svg"
+  },
+  "tile.path.grass.2": {
+    "src": "tile-path-grass-2.svg"
+  },
+  "tile.path.dirt.3": {
+    "src": "tile-path-dirt-3.svg"
+  },
+  "tile.path.grass.3": {
+    "src": "tile-path-grass-3.svg"
+  },
+  "wall.palm": {
+    "src": "wall-palm.svg"
+  },
+  "wall.reef": {
+    "src": "wall-reef.svg"
+  },
+  "wall.rock": {
+    "src": "wall-rock.svg"
+  },
+  "wall.bush": {
+    "src": "wall-bush.svg"
+  },
+  "tile.planks": {
+    "src": "tile-planks.svg"
+  },
+  "tide.wave": {
+    "src": "tide-wave.svg"
+  },
+  "tile.home": {
+    "src": "tile-home.svg"
+  },
+  "exit.open": {
+    "src": "exit-open.svg"
+  },
+  "exit.closed": {
+    "src": "exit-closed.svg"
+  }
+}

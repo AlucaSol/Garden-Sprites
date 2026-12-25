@@ -604,6 +604,172 @@ tr:last-child td {
 .worlds button:nth-child(2)[aria-pressed='true'] {
   background: #325587;
 }
+.worlds button:nth-child(4)[aria-pressed='true'] {
+  background: #087578;
+}
+.isles .level {
+  background: linear-gradient(#fffae0, #ffe3a1);
+  border-color: #11565c;
+  color: #0b454b;
+  box-shadow:
+    0 0.19rem #126868,
+    inset 0 -0.2rem #f2b769;
+}
+.isles .chosen {
+  background: linear-gradient(#119692, #047074);
+  color: white;
+}
+#garden.archipelago {
+  background: #0877a4;
+}
+.archipelago aside {
+  gap: 0.72rem;
+  padding-block: 0.87rem;
+  background: linear-gradient(#fff7d7, #fff9e7 40%, #bcf3e6);
+  color: #143d4e;
+  --muted: #366263;
+  border-color: #104956;
+  box-shadow: inset 0.22rem 0 #6bd4cd;
+}
+.archipelago meter::-webkit-meter-optimum-value {
+  background: #099889;
+}
+.archipelago .player {
+  border-color: #58b5af;
+}
+#tide {
+  display: grid;
+  grid-template-columns: 1.9rem auto;
+  justify-content: center;
+  align-items: center;
+  margin: 0.48rem auto 0;
+  column-gap: 0.33rem;
+  background: linear-gradient(#117a91, #10536b);
+  color: white;
+  border-radius: 0.86rem;
+  padding: 0.42rem 0.2rem;
+  font-size: 0.86em;
+  box-shadow: inset 0 -0.15rem #073a5755;
+}
+#tide img {
+  width: 1.9rem;
+  grid-row: span 2;
+}
+#tide strong {
+  font-size: 1.34em;
+  line-height: 1.12;
+  font-variant-numeric: tabular-nums;
+}
+#tide.danger {
+  background: linear-gradient(#b84116, #8e2c17);
+  color: #fffcd7;
+}
+@media (max-width: 550px) {
+  .worlds:has(button:nth-child(4)) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    border-radius: 1.3rem;
+  }
+  #tide {
+    display: block;
+    min-width: 4.3rem;
+  }
+  #tide img {
+    display: none;
+  }
+  #tide strong {
+    display: block;
+  }
+}
+@media (max-height: 720px) and (orientation: landscape) {
+  .archipelago aside {
+    gap: 0.4rem;
+    padding-block: 0.52rem;
+  }
+  .archipelago .player img {
+    width: 2rem;
+  }
+  .archipelago aside h2 {
+    font-size: 1.03rem;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .archipelago aside {
+    gap: 0.23rem;
+    font-size: 0.75rem;
+    padding-block: 0.35rem;
+  }
+  .archipelago .player {
+    padding-top: 0.23rem;
+  }
+  .archipelago .player img,
+  .archipelago #tide img {
+    display: none;
+  }
+  .archipelago .player strong {
+    font-size: 1.08rem;
+  }
+  .archipelago #tide {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    margin: 0;
+    padding: 0.22rem;
+  }
+  .archipelago aside label {
+    margin: 0.2rem auto;
+  }
+  .archipelago aside button.btn {
+    min-height: 2.15rem;
+  }
+}
+@media (max-width: 600px) and (orientation: portrait) {
+  .archipelago aside {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    font-size: 0.75rem;
+    gap: 0.45rem;
+    padding: 0.5rem;
+  }
+  .archipelago aside header,
+  .archipelago aside footer {
+    grid-column: 1/-1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+  }
+  .archipelago aside footer button.btn {
+    width: auto;
+    min-height: 2rem;
+  }
+  .archipelago aside footer label {
+    margin: 0;
+  }
+  .archipelago aside > div:first-of-type {
+    grid-column: 1/-1;
+    display: flex;
+    gap: 0.5rem;
+    align-items: center;
+  }
+  .archipelago aside meter {
+    min-width: 0;
+    flex: 1;
+  }
+  .archipelago #tide {
+    display: flex;
+    margin: 0;
+    align-items: center;
+    padding: 0.16rem 0.45rem;
+  }
+  .archipelago .player img {
+    float: left;
+  }
+  .archipelago .player strong {
+    display: inline;
+    margin-left: 0.25rem;
+  }
+}
 .mountains .level {
   background: linear-gradient(#fff, #d8e7fc);
   border-color: #345477;

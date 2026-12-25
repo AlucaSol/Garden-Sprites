@@ -181,9 +181,40 @@ export const LEVEL_NAMES = [
   'The Last Outpost',
   'Event Horizon',
   'Garden of Stars',
+  'Sunrise Cay',
+  'Palm Passage',
+  'Twin Turtles',
+  'Crab Claw Cove',
+  'Castaway Point',
+  'Saltwind Sound',
+  'Mango Strait',
+  'Three Sisters',
+  'Pearl Divers',
+  'Pelican Reach',
+  'Lantern Shoals',
+  'Calypso Keys',
+  'Rumrunner Bay',
+  'Hibiscus Haven',
+  'Fiddler Flats',
+  'Coral Compass',
+  'Buccaneer Bend',
+  'Starfish Sands',
+  'Driftwood Delta',
+  'Macaw Lagoon',
+  'Skeleton Coast',
+  'Sunken Crown',
+  'Siren Straits',
+  'Mariner’s Knot',
+  'Jolly Roger',
+  'The Lost Chart',
+  'King Tide',
+  'Treasure Narrows',
+  'Last Anchorage',
+  'Paradise Found',
 ]
 export const GARDEN_LEVELS = 30
 export const HIMALAYA_END = 60
+export const SPACE_END = 90
 export const LEVEL_COUNT = LEVEL_NAMES.length
 
 // North and south dividers, number of coupled left/right pivots, and
@@ -214,6 +245,20 @@ export const PASS_LAYOUTS = {
 
 export function progression(n) {
   const passes = n in PASS_LAYOUTS
+  if (n > SPACE_END) {
+    const i = n - SPACE_END - 1
+    return {
+      archipelago: true,
+      width: 21,
+      height: 13,
+      families: ['tide', 'bridge'],
+      enemies: ['beetle', i % 3 === 1 ? 'crow' : 'cat', 'raven'],
+      speed: 2.38 + i * 0.021,
+      delay: 1,
+      error: 0.1 - i * 0.002,
+      lowTicks: (15 - Math.floor(i / 6)) * HZ,
+    }
+  }
   if (n > HIMALAYA_END) {
     const level = n - HIMALAYA_END
     const base = progression(level)

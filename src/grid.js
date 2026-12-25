@@ -6,7 +6,7 @@ export const adjacent = (m, i) =>
   [i - m.w, i + 1, i + m.w, i - 1].filter((j) => m.cells[j] && Math.abs(m.cells[i].x - m.cells[j].x) <= 1)
 export const bug = (kind) => kind === 'beetle' || kind === 'caterpillar'
 export const canTunnel = (kind) => bug(kind) || kind === 'gunner'
-export const active = (a) => !a.dead && !a.escaped && !a.tunnel
+export const active = (a) => !a.dead && !a.escaped && !a.tunnel && a.sunk == null && a.returning == null
 export function logBlocks(log, a, b, vertical = log.vertical) {
   // Four cell centres surround the pivot. Each orientation cuts two graph edges.
   const i = log.ids.indexOf(a),
@@ -14,6 +14,7 @@ export function logBlocks(log, a, b, vertical = log.vertical) {
   return i >= 0 && j >= 0 && (i ^ j) === (vertical ? 1 : 2)
 }
 export function waterBlocks(m, id, kind) {
+  if (m.cells[id]?.flooded) return true
   const w = m.water
   return w?.gate === id && (!w.done || (!w.pond && kind !== 'player'))
 }
@@ -24,6 +25,7 @@ export function canCross(m, i, j, kind = 'player', opened = m.open) {
   // therefore detect a mislabeled zone with a missing or bypassed curtain.
   if (kind !== 'player' && m.cells[i].gates?.includes(j)) return false
   if (waterBlocks(m, j, kind)) return false
+  if (c.tidal && kind !== 'player' && m.tide.danger && !m.cells[i].tidal) return false
   if (m.bramble && m.bramble.to === i && m.bramble.from === j) return false
   const l = m.logs ? m.logs[c.pivot] : m.log
   return !l || !(logBlocks(l, i, j) || (l.turn && logBlocks(l, i, j, !l.vertical)))

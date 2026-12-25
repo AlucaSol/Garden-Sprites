@@ -1,4 +1,5 @@
 import { GAIT, TURN, BLOOM, FLOW, HZ, TUNNEL } from './config.js'
+import { FADE } from './tide.js'
 import { Landscape } from './landscape.js'
 import { elevation } from './raven.js'
 import { bug, clamp, distance } from './grid.js'
@@ -100,7 +101,7 @@ export class Renderer {
           z = m.cells[j]
         curtain((a.x + z.x) / 2, (a.y + z.y) / 2, a.y === z.y)
       }
-    } else if (!start.zone) curtain(start.x, start.y - 0.5, false)
+    } else if (!m.tide && !start.zone) curtain(start.x, start.y - 0.5, false)
     for (const id of m.passages) {
       const a = m.cells[id]
       curtain(a.x, a.y, m.cells[id + 1].walkable)
@@ -110,7 +111,10 @@ export class Renderer {
         z = m.cells[j]
       curtain((a.x + z.x) / 2, (a.y + z.y) / 2, a.y === z.y)
     }
-    if (m.landing) {
+    if (m.tide) {
+      if (m.open) this.oval(exit.x, exit.y, 0.61, 0.61, '#fffda8aa')
+      draw(m.open ? 'exit.open' : 'exit.closed', exit.x, exit.y, 1.09, 1.09, 0.04 * Math.sin(t * 4))
+    } else if (m.landing) {
       draw('exit.portal', exit.x, exit.y, 1.03)
       if (b) draw('exit.active', exit.x, exit.y, 1.06, 1.06, t * 1.4, clamp(b, 0, 1))
     } else {
@@ -269,6 +273,26 @@ export class Renderer {
       isPlayer = i >= 0
     if (!active(a)) {
       this.views.delete(a)
+      if (a.sunk != null || a.returning != null) {
+        const alpha = clamp(
+          a.sunk != null ? 1 - (g.tick - a.sunk) / FADE : (g.tick - a.returning) / FADE,
+          0,
+          1,
+        )
+        if (alpha > 0) {
+          draw(
+            'chaser.' + a.kind + '.body',
+            a.x,
+            a.y + 0.24 * (1 - alpha),
+            0.65 + 0.38 * alpha,
+            0.65 + 0.38 * alpha,
+            a.angle,
+            alpha,
+          )
+          for (let k = 0; k < 3; k++)
+            this.oval(a.x + 0.27 * Math.sin(k * 3 + t * 8), a.y - 0.24 * k, 0.06, 0.06, '#d5ffffcd')
+        }
+      }
       if (a.tunnel) {
         const f = g.map.cells[a.origin],
           z = g.map.cells[a.to],
@@ -308,7 +332,7 @@ export class Renderer {
     c.rotate(v.angle)
     const swing = a.hop ? 0 : Math.sin(v.gait)
     for (const side of [-1, 1]) {
-      if (bug(a.kind)) {
+      if (bug(a.kind) && !g.map.tide) {
         for (let j = -1; j <= 1; j++) {
           const y = j * 0.21 + (j === 0 ? -1 : 1) * side * swing * 0.084
           this.line(0.17 * side, j * 0.18, 0.19 * side, y - j * 0.18, GAIT.legWidth, GAIT.leg)

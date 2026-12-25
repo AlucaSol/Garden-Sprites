@@ -39,6 +39,12 @@ Between rounds, press **Space** to advance as the local player or online host. M
 
 The green alien sprints on sight, the winged alien hops walls, and the orange gunner pursues like a beetle. Look for its warning mark and glowing muzzle. Step sideways before the shot. A hit counts as a regular catch. Shots travel at gardener speed until they strike a barrier. Space uses the Garden speed and decision settings for levels 1–30.
 
+**Archipelago** opens after level 90, including on older saves with a recorded solo or multiplayer finish. Levels 91–120 start at high tide. Grow the light sand, then enter the open treasure chest. The darker rippled sand and wooden planks are crossings and do not count toward completion. The anchor marks your dry starting spot.
+
+- Each island has a loop. Dodge the pirate, the skeleton and the red parrot, which can hop over obstacles.
+- Cross the channels at low tide. When **Seek land** appears, you have four seconds before water starts flowing in from the sea. Wait on an island or on a plank bridge. Enemies can also use bridges.
+- The tide costs the same 100 points as an enemy catch and returns you to the anchor. Enemies head for dry ground during the warning. Those caught underwater fade away and return on the same square as it drains. Archipelago has no springs or irrigation puzzles.
+
 Clear the highest unlocked level to unlock the next. **Debug mode** temporarily unlocks everything. Press **Space** during a local round to toggle wall and enemy immunity for all local gardeners. Objectives still apply. Debug selection alone does not change saved unlocks. For development, set `UNLOCK_ALL` in `src/config.js`.
 
 ## Online Garden
@@ -58,6 +64,7 @@ Keep the host page open and visible. Hidden tabs may be throttled. A lost connec
 | `index.html`, `style.css`, `src/main.js`, `src/ui.js` | Canvas, menus, fixed-step loop, sidebar, settings and results |
 | `src/config.js` | Edit `SCORE`, `SPEED`, `GAIT`, timers and `progression(n)` for enemy counts, speeds, decision delays and mistakes |
 | `src/levels.js`, `src/grid.js`, `src/fairness.js`, `src/passes.js` | Handcrafted tutorial, seeded generation, validation, directed graph and BFS |
+| `src/islands.js`, `src/tide.js`, `src/coast.js` | Island charts, high-tide circuits, flood timing, retreat routes and coast rendering |
 | `src/game.js`, `src/motion.js` | Simulation, scoring, triggers, movement, collision and atomic log turns |
 | `src/ai.js`, `src/raven.js` | Target selection, sight, search memory, hop timing and safe returns |
 | `src/input.js`, `src/network.js` | Keyboard and gamepads, room lifecycle, input validation and replication |
@@ -95,9 +102,11 @@ Put a transparent image such as `mint-hat.svg` in `assets/overrides/`. Map its k
 
 Reload. Paths are relative to the corresponding pack. Only `src` is needed to inherit the other defaults. Canvas anchors are fractions from the top left. Sprites face negative Y. The renderer can correct `right`, `down` or `left` art. For a horizontal sprite strip set `frames` and optional `fps`. Menu and sidebar images use the whole file. Replace `ui.player.one` separately for the sidebar. Leave feet and insect legs off the body art.
 
-The Garden players and portraits carry across all three worlds, including any Garden overrides. The space pack lives in `assets/space/`. Regenerate its SVGs with `node art/space.mjs`. Use the `space.` prefix for world overrides, for example `space.decor.lander` or `space.chaser.gunner.body`.
+The Garden players and portraits carry across all four worlds, including any Garden overrides. The space pack lives in `assets/space/`. Regenerate its SVGs with `node art/space.mjs`. Use the `space.` prefix for world overrides, for example `space.decor.lander` or `space.chaser.gunner.body`.
 
 The mountain pack lives in `assets/himalaya/`. Run `node art/himalaya.mjs` to regenerate it. Prefix a key from its manifest with `himalaya.` in the overrides manifest to change only the mountain version, for example `himalaya.chaser.cat.body`. Terrain variants use suffixes .1 through .3 alongside the base key.
+
+Archipelago uses `assets/archipelago/`. Rebuild its sprites with `node art/archipelago.mjs`. The pirate uses `archipelago.chaser.beetle.body`, the two skeleton variants use `archipelago.chaser.cat.body` and `archipelago.chaser.crow.body`, and the red parrot uses `archipelago.chaser.raven.body`.
 
 The manager tries the override, the default, then a visible leaf fallback with a warning. Remove the mapping to revert. Edit SVGs directly or edit the masters and run `node art/make.mjs` to regenerate **default** files. Regeneration overwrites direct default edits and preserves overrides. Audio is procedural. Tune the named `sounds` entries in `src/sound.js`.
 
@@ -132,4 +141,4 @@ ui.solo     ui.duo
 
 ## Verify
 
-With Node.js 22.12 or newer, run `node --test` from the root. Run `node tools/audit.mjs` for a separate reproducible sweep of 890 maze seeds, including the 89 numbered procedural levels. Pass another count as the first argument to vary the sample size. There is no install step. The tests cover generation, simulated solo traversal without enemies, gameplay rules, live-chaser stress, replication and asset files. Browser checks are separate. To repeat online verification, use two visible windows, host and join, complete the tutorial, pause from the guest, resume on the host, then reload the guest and reconnect. Check the tally and restored paths on both screens.
+With Node.js 22.12 or newer, run `node --test` from the root. Run `node tools/audit.mjs` for a separate reproducible sweep of 890 maze seeds, covering levels 2–90. Pass another count as the first argument to vary the sample size. There is no install step. The Archipelago tests cover all 30 island charts, flood connectivity, solo traversal with live tides, enemy retreat and recovery, and multiplayer snapshots. The tests also cover generation, simulated solo traversal without enemies, gameplay rules, live-chaser stress, replication and asset files. Browser checks are separate. To repeat online verification, use two visible windows, host and join, complete the tutorial, pause from the guest, resume on the host, then reload the guest and reconnect. Check the tally and restored paths on both screens.

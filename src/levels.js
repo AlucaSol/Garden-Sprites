@@ -1,3 +1,4 @@
+import { carveIslands, validIslands } from './islands.js'
 import { carvePasses, validatePasses } from './passes.js'
 import { landing, placePortal, validLanding } from './landing.js'
 import { HIMALAYA_END, LEVEL_COUNT, progression } from './config.js'
@@ -50,6 +51,7 @@ function build(n, seed) {
   }
   for (const c of cells) c.edges = adjacent(m, c.i)
   const carve = (i) => Object.assign(cells[i], { wall: false, walkable: true, required: true })
+  if (spec.archipelago) return carveIslands(m, carve, pick, rand)
   const first = spec.space ? landing(m, n - HIMALAYA_END - 1, carve, rand) : start - w
   start = m.start
   if (n === 1) {
@@ -208,6 +210,7 @@ function build(n, seed) {
 
 export function validate(m) {
   if (!m || m.w > 21 || m.h > 13 || m.w * m.h !== m.cells.length || m.spec.families.length > 2) return false
+  if (m.spec.archipelago) return validIslands(m)
   const { cells, start, end, water, log, bramble, stumps, scent } = m
   if (!cells[start].safe || !cells[end].exit) return false
   if (m.spec.space) {

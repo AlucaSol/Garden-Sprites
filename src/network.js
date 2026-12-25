@@ -1,4 +1,5 @@
 import { HZ, LEVEL_COUNT } from './config.js'
+import { setTide } from './tide.js'
 import { Game } from './game.js'
 
 const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'
@@ -64,6 +65,7 @@ export function snapshot(g, roundId, paused) {
       a.alertUntil || 0,
       ...(a.hop ? [a.hop.from, a.hop.hedge, a.hop.to, a.hop.start] : []),
     ]),
+    tide: m.tide && g.chasers.map((a) => [a.sunk ?? null, a.returning ?? null]),
     log: m.log,
     // Pivot geometry and linkage come from the shared maze seed.
     logs: m.logs?.map((l) => [+l.vertical, l.turn, l.tail || 0, l.dir, l.recoil, +l.credit, l.pusher ?? -1]),
@@ -138,6 +140,18 @@ export class Replica {
       s.bits.length !== Math.ceil(g.paths.length / 16)
     )
       return false
+    if (m.tide) {
+      if (
+        !Array.isArray(s.tide) ||
+        s.tide.length !== g.chasers.length ||
+        !s.tide.every(
+          (v) => Array.isArray(v) && v.length === 2 && v.every((t) => t === null || Number.isSafeInteger(t)),
+        )
+      )
+        return false
+      setTide(m, s.t)
+      s.tide.forEach(([sunk, returning], i) => Object.assign(g.chasers[i], { sunk, returning }))
+    }
     if (m.logs) {
       if (
         !Array.isArray(s.logs) ||

@@ -4,7 +4,7 @@ import { Renderer } from './render.js'
 import { Controls } from './input.js'
 import { Game } from './game.js'
 import { fullscreen } from './device.js'
-import { HZ, LEVEL_COUNT, UNLOCK_ALL, LEVEL_NAMES } from './config.js'
+import { SPACE_END, HZ, LEVEL_COUNT, UNLOCK_ALL, LEVEL_NAMES } from './config.js'
 import { Room, Replica, RemoteInput, snapshot, sanitize } from './network.js'
 import {
   $,
@@ -171,6 +171,9 @@ function local() {
     '<p>' +
       levelName(level) +
       '</p>' +
+      (level > SPACE_END
+        ? '<p>Turn the sandy paths green to open the treasure chest. Cross at low tide and wait on planks when the water rises.</p>'
+        : '') +
       stack(primary('solo', 'One Player', 'solo') + btn('duo', 'Two Players', 'duo')) +
       (data.touch
         ? '<p>Touch the left pad for Gardener 1 and the right pad for Gardener 2.</p>'

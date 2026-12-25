@@ -1,3 +1,4 @@
+import { buildCoast, waves } from './coast.js'
 import { adjacent, active } from './grid.js'
 import { BLUE, PINK } from './gardeners.js'
 
@@ -7,7 +8,8 @@ const GROW_TICKS = 8
 
 function pathKey(m, cell, grass) {
   const key = grass ? 'tile.path.grass' : 'tile.path.dirt'
-  const variant = (m.spec.mountain || m.spec.space) && (cell.i * 17 + cell.x * cell.y + m.seed) % 4
+  const variant =
+    (m.spec.mountain || m.spec.space || m.spec.archipelago) && (cell.i * 17 + cell.x * cell.y + m.seed) % 4
   return variant ? key + '.' + variant : key
 }
 // The backing canvas uses the world transform so scenery needs one unscaled blit.
@@ -37,6 +39,11 @@ export class Landscape {
     this.terrain = new Uint8Array(m.cells.length)
     const cols = Math.ceil(this.canvas.width / u / 2),
       rows = Math.ceil(this.canvas.height / u / 2)
+    if (m.tide) {
+      buildCoast(this, m, cols, rows, pathKey)
+      this.count = 0
+      return
+    }
     for (let y = (m.h >> 1) - rows; y <= (m.h >> 1) + rows; y++)
       for (let x = (m.w >> 1) - cols; x <= (m.w >> 1) + cols; x++) {
         const cell = x >= 0 && x < m.w && y >= 0 && y < m.h ? m.cells[y * m.w + x] : null
@@ -135,7 +142,7 @@ export class Landscape {
     const anim = this.assets.animatedTerrain ? g.tick : 0
     if (
       this.map !== m ||
-      (!m.logs && this.revision !== m.revision) ||
+      (!m.logs && !m.tide && this.revision !== m.revision) ||
       this.assetRevision !== this.assets.revision ||
       this.canvas.width !== canvas.width ||
       this.canvas.height !== canvas.height ||
@@ -164,6 +171,7 @@ export class Landscape {
     c.resetTransform()
     c.drawImage(this.canvas, 0, 0)
     c.restore()
+    if (m.tide) waves(this, world, t)
     for (const cell of this.pending) {
       c.save()
       c.beginPath()

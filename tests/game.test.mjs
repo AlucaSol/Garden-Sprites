@@ -18,17 +18,20 @@ const clear = (g) => {
 }
 const growAll = (g) => g.paths.forEach((id) => g.restore(g.map.cells[id], [g.players[0]]))
 
-test('exactly 90 deterministic, validated layouts', () => {
-  for (let n = 1; n <= 90; n++) {
+test('exactly 120 deterministic, validated layouts', () => {
+  for (let n = 1; n <= 120; n++) {
     const m = generate(n)
     assert.ok(validate(m))
     assert.deepEqual(m, generate(n))
     assert.ok(m.spawns.length <= 3)
     assert.equal(m.spec.families.length, n <= 3 ? 0 : n <= 19 ? 1 : 2)
-    assert.equal(m.total, m.cells.filter((c) => c.walkable && !c.exit && !c.safe).length)
+    assert.equal(
+      m.total,
+      m.cells.filter((c) => c.walkable && !c.exit && !c.safe && !c.tidal && !c.bridge).length,
+    )
     assert.ok(!m.cells.some((c) => c.required && (c.lawn || c.wall || !c.walkable)))
   }
-  assert.throws(() => generate(91))
+  assert.throws(() => generate(121))
   assert.throws(() => generate(0))
 })
 test('validation rejects overlapping, inaccessible and malformed objectives', () => {
@@ -339,7 +342,7 @@ test('exact contact at the outer edge stays inside the grid', () => {
   assert.ok(blocked(g, p, p.x, g.map.h - 0.5 - RADIUS + 0.001))
 })
 test('two gardeners and live chasers stay inside valid cells under sustained random input', () => {
-  for (let level = 2; level <= 90; level++) {
+  for (let level = 2; level <= 120; level++) {
     const g = new Game(level, 2)
     let inputs
     for (let tick = 0; tick < 3000; tick++) {
