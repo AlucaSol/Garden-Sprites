@@ -9,6 +9,10 @@ import { chase, commitLog, move } from '../src/motion.js'
 import { advanceHop, beginHop, hopOptions } from '../src/raven.js'
 import { Replica, snapshot } from '../src/network.js'
 import { TURN } from '../src/config.js'
+import { advanceRays } from '../src/ray.js'
+
+const extensions = [23, 26, 29, 83, 86, 89]
+const passLevels = [...extensions, ...Array.from({ length: 15 }, (_, i) => 31 + 2 * i)]
 
 function place(a, c) {
   Object.assign(a, { x: c.x, y: c.y, vx: 0, vy: 0 })
@@ -22,10 +26,10 @@ function settle(g) {
   for (let i = 0; i < TURN + 8; i++) commitLog(g)
 }
 
-test('only odd Himalayan levels use passes and no single closure can isolate a valley', () => {
+test('only designated levels use passes and no single closure can isolate a region', () => {
   for (let n = 1; n <= 90; n++) {
     const m = generate(n)
-    assert.equal(!!m.logs, n >= 31 && n <= 59 && n % 2 === 1)
+    assert.equal(!!m.logs, passLevels.includes(n))
     if (!m.logs) continue
     assert.ok(m.groups.length >= 4)
     for (const [i, group] of m.groups.entries()) {
@@ -45,7 +49,7 @@ test('only odd Himalayan levels use passes and no single closure can isolate a v
 })
 
 test('every gate combination partitions the maze exactly as the open passes predict, even after irrigation', () => {
-  for (let n = 31; n <= 59; n += 2) {
+  for (const n of passLevels) {
     const m = generate(n)
     const regions = [0, 1, 2, 3]
     const edges = m.groups.map(([index]) => {
@@ -63,7 +67,7 @@ test('every gate combination partitions the maze exactly as the open passes pred
             to = components[b]
           for (const r of regions) if (components[r] === from) components[r] = to
         })
-        for (const kind of ['player', 'beetle', 'cat']) {
+        for (const kind of ['player', 'beetle', 'cat', 'gunner']) {
           const ids = m.cells.filter((c) => c.required && !waterBlocks(board, c.i, kind))
           for (const r of regions) {
             const start = ids.find((c) => c.region === r)
@@ -79,7 +83,7 @@ test('every gate combination partitions the maze exactly as the open passes pred
 })
 
 test('every pivot can be pushed shut and reopened from either bank with ordinary movement', () => {
-  for (let n = 31; n <= 59; n += 2) {
+  for (const n of passLevels) {
     const g = new Game(n),
       p = g.players[0]
     g.actors = g.players
@@ -92,6 +96,56 @@ test('every pivot can be pushed shut and reopened from either bank with ordinary
         settle(g)
         assert.equal(l.vertical, l.openVertical)
       }
+  }
+})
+
+test('Garden and Space linked passes replicate mid-turn and after closing', () => {
+  for (const n of extensions) {
+    const g = new Game(n, 2),
+      m = g.map,
+      guest = new Replica()
+    const group = m.groups.find((indices) => indices.length > 1)
+    assert.ok(group)
+    turn(g, g.players[1], m.logs[group[0]])
+    for (const seq of [1, 2]) {
+      const packet = JSON.parse(JSON.stringify({ ...snapshot(g, 1, false), seq }))
+      assert.ok(guest.accept(packet))
+      const copy = guest.game.map
+      assert.deepEqual(copy.logs, m.logs)
+      assert.deepEqual(copy.landing, m.landing)
+      assert.equal(copy.revision, seq - 1)
+      if (seq === 1) settle(g)
+    }
+    assert.ok(group.every((i) => m.logs[i].vertical !== m.logs[i].openVertical))
+  }
+})
+
+test('Space landing doors cannot bypass passes and linked logs stop rays during and after a turn', () => {
+  for (const n of [83, 86, 89]) {
+    const g = new Game(n),
+      m = g.map
+    const sealed = passBoard(m, (1 << m.groups.length) - 1)
+    const startRegion = m.cells[m.start].region
+    const reach = flood(sealed, m.start)
+    for (const [, door] of m.landing.doors) assert.ok(reach.has(door))
+    for (const id of reach.keys()) assert.equal(m.cells[id].region, startRegion)
+    const group = m.groups.find((indices) => indices.length > 1)
+    const first = m.logs[group[0]],
+      last = m.logs[group.at(-1)]
+    const c = m.cells[last.ids[0]]
+    function shoot() {
+      g.rays = [{ x: c.x, y: c.y + 0.45, dx: 0, dy: 1 }]
+      advanceRays(g)
+      return g.rays.length
+    }
+    assert.equal(shoot(), 1)
+    turn(g, g.players[0], first)
+    assert.equal(shoot(), 0)
+    settle(g)
+    assert.equal(shoot(), 0)
+    turn(g, g.players[0], last, 3)
+    settle(g)
+    assert.equal(shoot(), 1)
   }
 })
 
@@ -188,8 +242,8 @@ test('a ground pursuer stays trapped until a player reopens a pass', () => {
   assert.equal(at(m, a).region, at(m, p).region)
 })
 
-test('wall-jumping birds can enter every sealed valley on their maps', () => {
-  for (let n = 31; n <= 59; n += 2) {
+test('wall-jumping birds and aliens can enter every sealed region on their maps', () => {
+  for (const n of passLevels) {
     const g = new Game(n),
       a = g.chasers.find((a) => a.kind === 'raven')
     if (!a) continue

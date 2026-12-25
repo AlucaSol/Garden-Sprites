@@ -112,7 +112,7 @@ export function howTo() {
     ],
     [
       'interactive.log',
-      'Push a log end to turn it. Stand in its swing to block a rival. Gold links turn logs together. Close every pass into a valley to trap pests. Watch for vultures!',
+      'Push a log end to turn it. Stand in its swing to block a rival. Gold links turn logs together. Seal a region to trap pests. Watch for birds and winged aliens!',
     ],
     [
       'interactive.water.plugged',

@@ -185,7 +185,35 @@ export const LEVEL_NAMES = [
 export const GARDEN_LEVELS = 30
 export const HIMALAYA_END = 60
 export const LEVEL_COUNT = LEVEL_NAMES.length
+
+// North and south dividers, number of coupled left/right pivots, and
+// whether the offset between dividers carries an extra diagonal pass.
+export const PASS_LAYOUTS = {
+  23: [8, 10, 2, 1, false],
+  26: [12, 8, 1, 2, true],
+  29: [10, 14, 3, 2, true],
+  31: [8, 8, 1, 1, false],
+  33: [6, 12, 1, 1, true],
+  35: [10, 8, 2, 1, false],
+  37: [12, 6, 1, 2, false],
+  39: [6, 10, 1, 1, true],
+  41: [10, 10, 2, 2, false],
+  43: [14, 8, 2, 1, true],
+  45: [8, 12, 1, 2, true],
+  47: [12, 12, 3, 1, false],
+  49: [6, 14, 1, 1, true],
+  51: [10, 6, 1, 3, true],
+  53: [14, 10, 2, 2, true],
+  55: [8, 8, 2, 3, false],
+  57: [12, 6, 1, 2, true],
+  59: [8, 12, 3, 3, true],
+  83: [10, 12, 1, 2, false],
+  86: [8, 12, 2, 1, true],
+  89: [8, 12, 2, 3, true],
+}
+
 export function progression(n) {
+  const passes = n in PASS_LAYOUTS
   if (n > HIMALAYA_END) {
     const level = n - HIMALAYA_END
     const base = progression(level)
@@ -194,6 +222,7 @@ export function progression(n) {
     return {
       ...base,
       space: true,
+      passes,
       width: 21,
       height: 13,
       families: progression(20 + (((level - 1) * 7) % 11)).families,
@@ -221,7 +250,7 @@ export function progression(n) {
     const kinds = ['beetle', 'crow', 'cat', 'raven', 'caterpillar']
     return {
       mountain: true,
-      passes: i % 2 === 0,
+      passes,
       width: i < 10 ? 19 : 21,
       height: 13,
       families: pairs[i === 29 ? 0 : (i + Math.floor(i / 12)) % pairs.length],
@@ -266,6 +295,7 @@ export function progression(n) {
       : Array.from({ length: count }, (_, i) => types[(n - 2 + i * 2) % 5])
   return {
     width,
+    passes,
     height: n === 1 ? 9 : n < 4 ? 9 : n < 11 ? 11 : n < 20 ? 11 : 13,
     families,
     enemies,

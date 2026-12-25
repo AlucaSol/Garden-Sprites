@@ -50,6 +50,8 @@ function build(n, seed) {
   }
   for (const c of cells) c.edges = adjacent(m, c.i)
   const carve = (i) => Object.assign(cells[i], { wall: false, walkable: true, required: true })
+  const first = spec.space ? landing(m, n - HIMALAYA_END - 1, carve, rand) : start - w
+  start = m.start
   if (n === 1) {
     let i = start
     carve(i)
@@ -69,12 +71,10 @@ function build(n, seed) {
     }
     for (const c of cells) if (c.wall && !cells.some((b) => b.walkable && distance(c, b) < 1.5)) c.lawn = true
   } else if (spec.passes) {
-    carvePasses(m, carve, rand, pick)
+    if (!carvePasses(m, carve, rand, pick)) return
   } else {
-    const first = spec.space ? landing(m, n - HIMALAYA_END - 1, carve, rand) : start - w
     const stack = [first]
     carve(first)
-    start = m.start
     while (stack.length) {
       const i = stack.at(-1)
       const next = [i - 2, i + 2, i - 2 * w, i + 2 * w].filter(
@@ -264,7 +264,7 @@ export function validate(m) {
   }
   if (m.spec.passes && !validatePasses(m)) return false
   // Check both orientations for single logs and the initial open routes for
-  // mountain passes. Neither requires a partner, a push or a tunnel shortcut.
+  // linked passes. Neither requires a partner, a push or a tunnel shortcut.
   for (const vertical of log ? [false, true] : [false]) {
     const board = { ...m, log: log && { ...log, vertical, turn: 0 } }
     if (water) {

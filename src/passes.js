@@ -1,33 +1,15 @@
-import { GARDEN_LEVELS } from './config.js'
+import { PASS_LAYOUTS } from './config.js'
 import { flood, route, waterBlocks } from './grid.js'
 import { hopOptions } from './raven.js'
 
-// North and south ridgelines, number of coupled left/right pivots, and
-// whether the offset between ridges carries an extra diagonal pass.
-const layouts = [
-  [8, 8, 1, 1, false],
-  [6, 12, 1, 1, true],
-  [10, 8, 2, 1, false],
-  [12, 6, 1, 2, false],
-  [6, 10, 1, 1, true],
-  [10, 10, 2, 2, false],
-  [14, 8, 2, 1, true],
-  [8, 12, 1, 2, true],
-  [12, 12, 3, 1, false],
-  [6, 14, 1, 1, true],
-  [10, 6, 1, 3, true],
-  [14, 10, 2, 2, true],
-  [8, 8, 2, 3, false],
-  [12, 6, 1, 2, true],
-  [8, 12, 3, 3, true],
-]
-
 export function carvePasses(m, carve, rand, pick) {
   const { w, cells } = m
-  const [north, south, left, right, diagonal] = layouts[(m.n - GARDEN_LEVELS - 1) / 2]
+  const [north, south, left, right, diagonal] = PASS_LAYOUTS[m.n]
   m.logs = []
   m.groups = []
-  // Build a separate maze on each side of the two mountain ridges.
+  // Keep the landing bay's perimeter intact except for its two existing doors.
+  const bordersBay = (id) => m.landing && cells[id].edges.some((j) => cells[j].landing)
+  // Build a separate maze in each region.
   function valley(x0, x1, y0, region) {
     const low = y0 * w + x0
     const stack = [low]
@@ -37,7 +19,7 @@ export function carvePasses(m, carve, rand, pick) {
       for (let x = x0; x <= x1; x++) {
         const id = y * w + x
         cells[id].region = region
-        if ((x + y) % 2) gaps.push(id)
+        if ((x + y) % 2 && !bordersBay(id)) gaps.push(id)
       }
     while (stack.length) {
       const i = stack.at(-1)
@@ -52,7 +34,7 @@ export function carvePasses(m, carve, rand, pick) {
       }
     }
     const walls = gaps.filter((id) => cells[id].wall)
-    for (let i = 0; i < Math.ceil((x1 - x0 + 1) / 6); i++)
+    for (let i = 0; walls.length && i < Math.ceil((x1 - x0 + 1) / 6); i++)
       carve(walls.splice(Math.floor(rand() * walls.length), 1)[0])
   }
   valley(1, north - 1, 1, 0)
@@ -102,11 +84,19 @@ export function carvePasses(m, carve, rand, pick) {
     hi = Math.max(north, south)
   function span(a, b, count) {
     const room = b - a + 1 - 2 * count
-    pass(a + Math.floor(rand() * (room + 1)), 6, true, count)
+    // The southern approach occupies row 8, just above lower landing bays.
+    const starts = Array.from({ length: room + 1 }, (_, i) => a + i)
+    const x = pick(
+      starts.filter((x) => {
+        for (let k = 0; k < 2 * count; k++) if (bordersBay(8 * w + x + k)) return false
+        return true
+      }),
+    )
+    if (x == null) return false
+    pass(x, 6, true, count)
+    return true
   }
-  span(1, lo - 1, left)
-  span(hi + 1, w - 2, right)
-  if (diagonal) span(lo + 1, hi - 1, 1)
+  return span(1, lo - 1, left) && span(hi + 1, w - 2, right) && (!diagonal || span(lo + 1, hi - 1, 1))
 }
 
 // A set bit closes the entire coupled pass. Used by generation and audits.
@@ -130,6 +120,8 @@ export function validatePasses(m) {
   const cut = { ...m, logs: logs.map((l) => ({ ...l, turn: 1 })) }
   const regions = [0, 1, 2, 3].map((id) => cells.filter((c) => c.required && c.region === id))
   if (regions.some((r) => r.length < 10) || regions.flat().length !== m.total) return false
+  // A safe landing bay must never give players a way around a sealed pass.
+  if (m.landing && m.landing.doors.some(([, to]) => cells[to].region !== cells[m.start].region)) return false
   const exits = regions.map(() => new Set())
   for (const [group, indices] of groups.entries()) {
     if (!indices.length) return false
