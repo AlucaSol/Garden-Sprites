@@ -221,6 +221,7 @@ export function progression(n) {
     const kinds = ['beetle', 'crow', 'cat', 'raven', 'caterpillar']
     return {
       mountain: true,
+      passes: i % 2 === 0,
       width: i < 10 ? 19 : 21,
       height: 13,
       families: pairs[i === 29 ? 0 : (i + Math.floor(i / 12)) % pairs.length],

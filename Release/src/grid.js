@@ -25,7 +25,7 @@ export function canCross(m, i, j, kind = 'player', opened = m.open) {
   if (kind !== 'player' && m.cells[i].gates?.includes(j)) return false
   if (waterBlocks(m, j, kind)) return false
   if (m.bramble && m.bramble.to === i && m.bramble.from === j) return false
-  const l = m.log
+  const l = m.logs ? m.logs[c.pivot] : m.log
   return !l || !(logBlocks(l, i, j) || (l.turn && logBlocks(l, i, j, !l.vertical)))
 }
 export function neighbors(m, i, kind = 'player', opened = m.open) {

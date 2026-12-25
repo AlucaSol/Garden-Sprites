@@ -2,8 +2,8 @@ import { FAIRNESS as F } from './config.js'
 import { adjacent, distance, flood, neighbors, route, waterBlocks } from './grid.js'
 import { hopOptions, zoneExits } from './raven.js'
 
-// Test each lasting topology independently. A moving log occupies both edge
-// sets for less than half a second and isn't a permanent retreat constraint.
+// Check both single-log orientations and the starting routes on pass maps.
+// validatePasses checks the valleys separately, with all passages sealed.
 export function boards(m) {
   const list = []
   for (const vertical of m.log ? [false, true] : [false]) {
@@ -61,8 +61,10 @@ function bridges(m, branch) {
   const board = m.water ? { ...m, water: { ...m.water, done: true } } : m
   for (const c of m.cells) {
     if (!c.wall || c.edges.length !== 4) continue
+    if (m.logs && c.region == null) continue
     const sides = c.edges.filter((j) => m.cells[j].walkable)
     if (sides.length !== 2 || sides[0] + sides[1] !== 2 * c.i) continue
+    if (m.logs && sides.some((j) => m.cells[j].region !== c.region)) continue
     if (sides.some((j) => !exterior(m.cells[j]) || m.cells[j].object)) continue
     if (m.passages.some((id) => distance(m.cells[id], c) < F.preferredSpacing)) continue
     let depth = 0
@@ -106,7 +108,7 @@ function repair(m, branch, rand) {
   }
   if (!gaps.length) return false
   const gap = gaps[Math.floor(rand() * Math.min(2, gaps.length))]
-  connect(m, gap.cell, used(m) < budget(m) && rand() < 0.62)
+  connect(m, gap.cell, !m.logs && used(m) < budget(m) && rand() < 0.62)
   return true
 }
 
@@ -199,6 +201,8 @@ export function refine(m, rand) {
     if (!worst || !overLimit(worst.length)) break
     if (!repair(m, worst, rand)) return false
   }
+  // Keep the ridges intact and leave the pass controls accessible to both sides.
+  if (m.logs) return true
   if (used(m) < budget(m) && rand() < F.shortcutChance) {
     const candidate = branches(m).find((b) => b.length >= F.reviewFrom)
     const gap = bridges(m, candidate)[0] ?? bridges(m)[0]

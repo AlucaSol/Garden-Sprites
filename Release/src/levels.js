@@ -1,3 +1,4 @@
+import { carvePasses, validatePasses } from './passes.js'
 import { landing, placePortal, validLanding } from './landing.js'
 import { HIMALAYA_END, LEVEL_COUNT, progression } from './config.js'
 import { adjacent, distance, flood, route, neighbors } from './grid.js'
@@ -67,6 +68,8 @@ function build(n, seed) {
       }
     }
     for (const c of cells) if (c.wall && !cells.some((b) => b.walkable && distance(c, b) < 1.5)) c.lawn = true
+  } else if (spec.passes) {
+    carvePasses(m, carve, rand, pick)
   } else {
     const first = spec.space ? landing(m, n - HIMALAYA_END - 1, carve, rand) : start - w
     const stack = [first]
@@ -121,7 +124,7 @@ function build(n, seed) {
   const free = () =>
     cells.filter((c) => c.required && !c.doorway && !c.object && distance(c, cells[start]) > 1.9)
   const mark = (ids, name) => ids.forEach((i) => (cells[i].object = name))
-  if (has('log')) {
+  if (has('log') && !spec.passes) {
     const bases = free().filter((c) => c.x < w - 2 && c.y < h - 2 && c.x % 2 && c.y % 2)
     const a = pick(bases.filter((c) => n !== 4 || distance(c, cells[start]) < 6))
     if (!a) return
@@ -142,8 +145,11 @@ function build(n, seed) {
   }
   if (has('stump')) {
     const ends = free().filter((c) => adjacent(m, c.i).filter((j) => cells[j].walkable).length === 1)
-    const a = pick(ends),
-      b = pick(ends.filter((c) => distance(a, c) > w * 0.42))
+    const pairable = (a, b) =>
+      spec.passes ? a.region === b.region && distance(a, b) >= 3 : distance(a, b) > w * 0.42
+    const a = pick(spec.passes ? ends.filter((a) => ends.some((b) => pairable(a, b))) : ends)
+    if (!a) return
+    const b = pick(ends.filter((c) => pairable(a, c)))
     if (!b) return
     m.stumps = [a.i, b.i]
     mark(m.stumps, 'stump')
@@ -223,6 +229,7 @@ export function validate(m) {
   const objects = [
     ...(water?.ids || []),
     ...(log?.ids || []),
+    ...(m.logs?.flatMap((l) => l.ids) || []),
     ...(stumps || []),
     ...(bramble ? [bramble.from, bramble.to] : []),
     ...(scent ? [scent.id] : []),
@@ -255,8 +262,9 @@ export function validate(m) {
       at = options[0]
     }
   }
-  // Strong connectivity in BOTH resting log states. The proof never needs a
-  // second player, a log push or a tunnel shortcut. Stumps occupy leaves only.
+  if (m.spec.passes && !validatePasses(m)) return false
+  // Check both orientations for single logs and the initial open routes for
+  // mountain passes. Neither requires a partner, a push or a tunnel shortcut.
   for (const vertical of log ? [false, true] : [false]) {
     const board = { ...m, log: log && { ...log, vertical, turn: 0 } }
     if (water) {

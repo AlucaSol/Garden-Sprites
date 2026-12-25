@@ -36,40 +36,74 @@ export function pose(a, dx, dy) {
 const touches = (x, y, c, w, h, r = RADIUS) =>
   Math.hypot(Math.max(0, Math.abs(x - c.x) - w), Math.max(0, Math.abs(y - c.y) - h)) < r
 export const againstLog = (x, y, l, v, r) => touches(x, y, l, v ? 0.098 : 1, v ? 1 : 0.098, r)
-export function push(g, a, dir) {
-  const l = g.map.log
+// Linked logs reserve both axes together. Stagger only the visible swings:
+// nobody can wedge an actor into a later pivot halfway through a cascade.
+export function push(g, a, dir, l = g.map.log ?? g.map.logs?.[at(g.map, a).pivot]) {
+  const m = g.map
   if (!l || l.turn || l.recoil || a.kind !== 'player') return false
-  l.dir = dir
-  const blocked =
-    l.ids.some((i) => g.map.cells[i].wall || g.map.cells[i].reserved) ||
-    g.actors.some((b) => active(b) && !b.god && againstLog(b.x, b.y, l, !l.vertical, b === a ? RADIUS : 0.41))
-  if (blocked) {
+  const train = m.logs ? m.groups[l.group].map((i) => m.logs[i]) : [l]
+  if (
+    train.some(
+      (log) =>
+        log.turn ||
+        log.recoil ||
+        log.ids.some((i) => m.cells[i].wall || m.cells[i].reserved) ||
+        g.actors.some(
+          (b) => active(b) && !b.god && againstLog(b.x, b.y, log, !log.vertical, b === a ? RADIUS : 0.41),
+        ),
+    )
+  ) {
+    l.dir = dir
     l.recoil = 8
     g.emit('bump', l)
     return false
   }
-  l.turn = TURN
-  l.pusher = g.players.indexOf(a)
-  for (const id of l.ids) g.map.cells[id].reserved = true
+  const origin = train.indexOf(l)
+  const ripple = 4
+  const duration = TURN + ripple * Math.max(origin, train.length - 1 - origin)
+  for (const [k, log] of train.entries()) {
+    const offset = Math.abs(k - origin)
+    log.turn = duration
+    log.tail = duration - TURN - offset * ripple
+    log.dir = offset % 2 ? -dir : dir
+    log.pusher = g.players.indexOf(a)
+    for (const id of log.ids) m.cells[id].reserved = true
+  }
   g.emit('log', l)
   return true
 }
-export function commitLog(g) {
-  const m = g.map,
-    l = m.log
-  if (!l) return
+
+function tickLog(g, l) {
   if (l.recoil) l.recoil--
   if (!l.turn || --l.turn) return
-  // Both edge sets stay solid through the last animation tick. This synchronous
-  // commit is the only point at which the resting collider ever changes.
+  const m = g.map
   l.vertical = !l.vertical
+  l.tail = 0
   for (const id of l.ids) m.cells[id].reserved = false
+  // A coupled pass is one mechanism: one reward, shake and topology change.
+  if (m.logs && m.logs[m.groups[l.group][0]] !== l) return
   m.revision++
   if (!l.credit) {
     l.credit = true
     g.credit(g.players[l.pusher])
   }
   g.emit('shake', l)
+}
+export function commitLog(g) {
+  const m = g.map
+  if (m.logs) for (const l of m.logs) tickLog(g, l)
+  else if (m.log) tickLog(g, m.log)
+}
+function logCollision(g, a, x, y, permitPush, l) {
+  if (Math.abs(x - l.x) > 1 + RADIUS || Math.abs(y - l.y) > 1 + RADIUS) return false
+  if (againstLog(x, y, l, l.vertical)) {
+    const along = l.vertical ? y - l.y : x - l.x
+    const into = l.vertical ? x - a.x : y - a.y
+    if (permitPush && Math.abs(along) > 0.38 && Math.abs(along) < 0.95 && Math.abs(into) > 0.01)
+      push(g, a, Math.sign(along * into) * (l.vertical ? -1 : 1), l)
+    return true
+  }
+  return !!l.turn && againstLog(x, y, l, !l.vertical)
 }
 export function blocked(g, a, x, y, permitPush = false) {
   const m = g.map
@@ -104,16 +138,11 @@ export function blocked(g, a, x, y, permitPush = false) {
     )
       return true
   }
-  const l = m.log
-  if (!l) return false
-  if (againstLog(x, y, l, l.vertical)) {
-    const along = l.vertical ? y - l.y : x - l.x
-    const into = l.vertical ? x - a.x : y - a.y
-    if (permitPush && Math.abs(along) > 0.38 && Math.abs(along) < 0.95 && Math.abs(into) > 0.01)
-      push(g, a, Math.sign(along * into) * (l.vertical ? -1 : 1))
-    return true
+  if (m.logs) {
+    for (const l of m.logs) if (logCollision(g, a, x, y, permitPush, l)) return true
+    return false
   }
-  return !!l.turn && againstLog(x, y, l, !l.vertical)
+  return !!m.log && logCollision(g, a, x, y, permitPush, m.log)
 }
 function moveAxis(g, a, key, amount, pushable) {
   const other = key === 'x' ? 'y' : 'x'
@@ -166,7 +195,7 @@ export function chase(g, a) {
   if (profile.role === 'raven' && here.zone && a.next === -1 && g.tick >= a.leaveAt && seekExit(g, a)) return
   // Finish a legal edge before choosing the next one. A new reservation can
   // invalidate a pending edge, in which case retreat to the current centre.
-  if (a.revision !== m.revision || (m.log?.turn && m.log.ids.includes(here.i))) {
+  if (a.revision !== m.revision || here.reserved) {
     a.revision = m.revision
     if (a.next !== here.i && a.next !== -1 && !canCross(m, here.i, a.next, a.kind)) a.next = here.i
     a.plan = null

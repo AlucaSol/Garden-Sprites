@@ -30,9 +30,11 @@ export function zoneExits(m, from) {
 }
 export function hopOptions(m, from) {
   if (m.cells[from]?.zone) return crossings(m, from).filter((h) => !m.cells[h.to].zone)
-  return crossings(m, from).filter((h) =>
-    m.cells[h.to].zone ? zoneExits(m, h.to).length > 0 : route(m, from, h.to, 'raven').length >= R.minDetour,
-  )
+  return crossings(m, from).filter((h) => {
+    if (m.cells[h.to].zone) return zoneExits(m, h.to).length > 0
+    const detour = route(m, from, h.to, 'raven').length
+    return detour >= R.minDetour || (m.spec.passes && detour === 0)
+  })
 }
 export function beginHop(g, a, hop) {
   if (

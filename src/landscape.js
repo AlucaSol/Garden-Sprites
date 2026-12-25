@@ -135,7 +135,7 @@ export class Landscape {
     const anim = this.assets.animatedTerrain ? g.tick : 0
     if (
       this.map !== m ||
-      this.revision !== m.revision ||
+      (!m.logs && this.revision !== m.revision) ||
       this.assetRevision !== this.assets.revision ||
       this.canvas.width !== canvas.width ||
       this.canvas.height !== canvas.height ||

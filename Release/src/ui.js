@@ -110,7 +110,10 @@ export function howTo() {
       'space.chaser.gunner.body',
       'In Outer Space, dodge when a gunner flashes. Cyan shields stop shots. Finish the garden to light the exit portal.',
     ],
-    ['interactive.log', 'Push one end of a log to turn it. A gardener or pest can block the turn.'],
+    [
+      'interactive.log',
+      'Push a log end to turn it. Stand in its swing to block a rival. Gold links turn logs together. Close every pass into a valley to trap pests. Watch for vultures!',
+    ],
     [
       'interactive.water.plugged',
       'Free a spring for 75 points. Walk over hidden gutter sections to carry water to a gate or pond. Blooming gates let only gardeners through. Any creature can use pond stones.',

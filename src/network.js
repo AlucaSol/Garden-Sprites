@@ -65,6 +65,8 @@ export function snapshot(g, roundId, paused) {
       ...(a.hop ? [a.hop.from, a.hop.hedge, a.hop.to, a.hop.start] : []),
     ]),
     log: m.log,
+    // Pivot geometry and linkage come from the shared maze seed.
+    logs: m.logs?.map((l) => [+l.vertical, l.turn, l.tail || 0, l.dir, l.recoil, +l.credit, l.pusher ?? -1]),
     // Geometry comes from the shared seed. This small tuple is sufficient
     // even for a reconnect halfway through a flow animation.
     water: m.water && [m.water.revealed, m.water.connected, m.water.wet, m.water.age],
@@ -136,6 +138,19 @@ export class Replica {
       s.bits.length !== Math.ceil(g.paths.length / 16)
     )
       return false
+    if (m.logs) {
+      if (
+        !Array.isArray(s.logs) ||
+        s.logs.length !== m.logs.length ||
+        !s.logs.every((v) => Array.isArray(v) && v.length === 7 && v.every(Number.isSafeInteger))
+      )
+        return false
+      s.logs.forEach(([vertical, turn, tail, dir, recoil, credit, pusher], i) => {
+        const l = m.logs[i]
+        Object.assign(l, { vertical: !!vertical, turn, tail, dir, recoil, credit: !!credit, pusher })
+        for (const id of l.ids) m.cells[id].reserved = turn > 0
+      })
+    }
     if (m.spec.space) g.rays = (s.rays || []).map(([x, y, dx, dy]) => ({ x, y, dx, dy }))
     Object.assign(g, {
       tick: s.t,

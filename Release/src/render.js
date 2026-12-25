@@ -207,10 +207,18 @@ export class Renderer {
         draw('interactive.bloom_gate.open', z.x, z.y, 1, 1, 0, k)
       }
     }
-    if (l) {
-      const k = l.turn ? ease(1 - l.turn / TURN) : 0
-      const angle = (l.vertical ? pi / 2 : 0) + l.dir * ((k * pi) / 2 + Math.sin((l.recoil * pi) / 8) * 0.1)
-      draw('interactive.log', l.x, l.y, 2, 0.51, angle)
+    if (l) this.drawLog(l)
+    if (m.logs) {
+      for (const log of m.logs) this.drawLog(log)
+      // Brass links are visible even when the adjoining logs lie end-to-end.
+      for (const group of m.groups)
+        for (let i = 1; i < group.length; i++) {
+          const { x, y } = m.logs[group[i]]
+          this.line(x - 1.73, y, 1.46, 0, 0.115, '#56302b')
+          this.line(x - 1.73, y, 1.46, 0, 0.052, '#ffd16b')
+          this.oval(x - 1, y, 0.135, 0.135, '#643e29')
+          this.oval(x - 1, y, 0.092, 0.092, '#ffce56')
+        }
     }
     if (b) {
       const a = cells[b.from],
@@ -237,6 +245,22 @@ export class Renderer {
         c.arc(a.x, a.y, 0.43, -pi / 2, pi * (1.5 - (2 * s.cool) / (10 * HZ)))
         c.stroke()
       }
+    }
+  }
+  drawLog(l) {
+    const k = l.turn ? ease(clamp(1 - (l.turn - l.tail) / TURN, 0, 1)) : 0
+    const angle = (l.vertical ? pi / 2 : 0) + l.dir * ((k * pi) / 2 + Math.sin((l.recoil * pi) / 8) * 0.1)
+    this.paint('interactive.log', l.x, l.y, 2, 0.51, angle)
+    if (l.group == null) return
+    const { x, y } = l
+    this.oval(x, y, 0.19, 0.19, '#342839')
+    if (l.turn || l.recoil) this.oval(x, y, 0.13, 0.13, '#ffc952')
+    else if (l.vertical === l.openVertical) {
+      this.oval(x, y, 0.12, 0.12, '#79f1ba')
+      this.oval(x, y, 0.054, 0.054, '#234352')
+    } else {
+      this.line(x - 0.078, y - 0.078, 0.156, 0.156, 0.065, '#ff806b')
+      this.line(x - 0.078, y + 0.078, 0.156, -0.156, 0.065, '#ff806b')
     }
   }
   drawActor(g, a, t, dt) {
