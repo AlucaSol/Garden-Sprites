@@ -1,5 +1,5 @@
 import { ENEMIES } from './config.js'
-import { adjacent, at, distance, route } from './grid.js'
+import { adjacent, at, distance, neighbors, route } from './grid.js'
 
 const R = ENEMIES.raven
 const validBank = (c) => c?.required && c.walkable && !c.safe && !c.exit && !c.object && !c.reserved
@@ -17,6 +17,62 @@ function crossings(m, from) {
   }
   return options
 }
+// A water flight uses the existing hop packet. Its middle ID identifies
+// the first channel tile, so it still identifies a flight if the tide ebbs.
+const shore = (c) => validBank(c) || c?.bridge
+function flights(m, from) {
+  const bank = m.cells[from]
+  if (!m.tide || !shore(bank)) return []
+  const options = []
+  for (const hedge of bank.edges) {
+    const step = hedge - from
+    let to = hedge,
+      flooded = false
+    while (m.cells[to]?.tidal) {
+      flooded ||= m.cells[to].flooded
+      to += step
+    }
+    if (flooded && shore(m.cells[to]) && m.cells[to].island !== bank.island) options.push({ from, hedge, to })
+  }
+  return options
+}
+
+// Search from shore to shore, including intermediate islands. Flight edges
+// stay out of the walking graph used by the other crew and the gardeners.
+function seekChannel(g, a, from, goal) {
+  const m = g.map,
+    target = m.cells[goal]
+  if (
+    !shore(target) ||
+    !shore(m.cells[from]) ||
+    target.island === m.cells[from].island ||
+    !m.tide.ids.some((i) => m.cells[i].flooded)
+  )
+    return false
+  const queue = [from],
+    first = new Map([[from, null]])
+  for (const i of queue) {
+    if (i === goal) break
+    for (const j of neighbors(m, i, 'raven')) {
+      if (first.has(j)) continue
+      first.set(j, first.get(i) ?? j)
+      queue.push(j)
+    }
+    for (const hop of flights(m, i)) {
+      if (first.has(hop.to)) continue
+      first.set(hop.to, first.get(i) ?? hop)
+      queue.push(hop.to)
+    }
+  }
+  const step = first.get(goal)
+  if (step == null) return false
+  if (typeof step !== 'number') return beginHop(g, a, step)
+  a.plan = null
+  a.prev = from
+  a.next = step
+  return true
+}
+
 export function zoneExits(m, from) {
   const zone = m.cells[from]?.zone
   if (!zone) return []
@@ -45,7 +101,8 @@ export function beginHop(g, a, hop) {
     distance(a, g.map.cells[hop.from]) > 0.001
   )
     return false
-  const valid = hopOptions(g.map, hop.from).find((h) => h.hedge === hop.hedge && h.to === hop.to)
+  const options = g.map.cells[hop.hedge]?.tidal ? flights(g.map, hop.from) : hopOptions(g.map, hop.from)
+  const valid = options.find((h) => h.hedge === hop.hedge && h.to === hop.to)
   if (!valid) return false
   a.hop = { ...valid, start: g.tick }
   a.plan = null
@@ -58,6 +115,9 @@ export function beginHop(g, a, hop) {
 export function considerHop(g, a, goal) {
   const m = g.map,
     from = at(m, a).i
+  // A flood can cut the route just after an ordinary wall jump. Seek
+  // the next bank independently of the random wall jump cooldown.
+  if (m.tide && a.state === 'pursuing' && seekChannel(g, a, from, goal)) return true
   if (m.cells[from].zone || g.tick < (a.nextHop ?? R.firstHop) || g.rand() >= R.hopChance) return false
   const options = hopOptions(m, from).filter(
     (h) => h.hedge !== a.lastHedge || g.tick - a.lastHop > 2 * R.cooldown,
@@ -90,13 +150,24 @@ export function hopPhase(age) {
   if (age < R.prepare + R.ascent + R.perch + R.descent) return 'descent'
   return 'landed'
 }
+// Keep the usual wind-up and landing grace, with one continuous glide
+// across the entire channel instead of perching in the middle.
+function flightTicks({ from, hedge, to }) {
+  // The first water tile is one grid step from launch, horizontally
+  // or vertically. Guests can use the same timing without a tide lookup.
+  const span = (to - from) / (hedge - from)
+  return R.ascent + R.descent + 6 * (span - 2)
+}
+
 export function advanceHop(g, a) {
   const { from, hedge, to, start } = a.hop,
     age = g.tick - start
   const m = g.map,
     src = m.cells[from],
     dst = m.cells[to]
-  a.state = hopPhase(age)
+  const flight = m.cells[hedge].tidal
+  const duration = flight ? flightTicks(a.hop) : 0
+  a.state = flight && age >= R.prepare ? (age - R.prepare < duration ? 'flying' : 'landed') : hopPhase(age)
   const dx = dst.x - src.x,
     dy = dst.y - src.y
   if (a.state === 'prepare') {
@@ -119,6 +190,12 @@ export function advanceHop(g, a) {
     g.emit('shake', a)
     return
   }
+  if (flight) {
+    const progress = (age - R.prepare) / duration
+    a.x = src.x + dx * progress
+    a.y = src.y + dy * progress
+    return
+  }
   const k =
     a.state === 'ascent'
       ? (age - R.prepare) / R.ascent
@@ -139,6 +216,10 @@ export function elevation(a, tick) {
   if (!a.hop) return 0
   const age = tick - a.hop.start - R.prepare
   if (age <= 0) return 0
+  if (a.state === 'flying') {
+    const remaining = flightTicks(a.hop) - age
+    return Math.sin(Math.PI * 0.5 * Math.min(1, age / R.ascent, Math.max(0, remaining) / R.descent))
+  }
   if (age < R.ascent) return (0.65 * age) / R.ascent + 0.6 * Math.sin((Math.PI * age) / R.ascent)
   if (age < R.ascent + R.perch) return 0.65
   const t = Math.min(1, (age - R.ascent - R.perch) / R.descent)

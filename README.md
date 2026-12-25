@@ -43,7 +43,7 @@ The green alien sprints on sight, the winged alien hops walls, and the orange gu
 
 **Archipelago** opens after level 90, including on older saves with a recorded solo or multiplayer finish. Levels 91–120 start at high tide. Grow the light sand, then enter the open treasure chest. The darker rippled sand and wooden planks are crossings and do not count toward completion. The anchor marks your dry starting spot.
 
-- Each island has a loop. Dodge the pirate, the skeleton and the red parrot, which can hop over obstacles.
+- Each island has a loop. Dodge the pirate, the skeleton and the red parrot. It can hop over obstacles and fly across flooded channels to follow you from island to island.
 - Cross the channels at low tide. When **Seek land** appears, you have four seconds before water starts flowing in from the sea. Wait on an island or on a plank bridge. Enemies can also use bridges.
 - The tide costs the same 100 points as an enemy catch and returns you to the anchor. Enemies head for dry ground during the warning. Those caught underwater fade away and return on the same square as it drains. Archipelago has no springs or irrigation puzzles.
 

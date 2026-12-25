@@ -363,10 +363,20 @@ test('two gardeners and live chasers stay inside valid cells under sustained ran
           if (a.hop && a.state !== 'prepare') {
             assert.equal(a.kind, 'raven')
             const { from, hedge, to } = a.hop
-            assert.ok(g.map.cells[hedge].wall)
-            assert.ok(g.map.cells[from].walkable && g.map.cells[to].walkable)
-            assert.ok([from, hedge, to].includes(at(g.map, a).i))
-            assert.ok(Math.abs(distance(a, g.map.cells[from]) + distance(a, g.map.cells[to]) - 2) < 1e-6)
+            const src = g.map.cells[from],
+              dst = g.map.cells[to]
+            assert.ok(src.walkable && dst.walkable)
+            if (a.state === 'flying') {
+              assert.ok(g.map.tide && g.map.cells[hedge].tidal)
+              assert.ok(!src.tidal && !dst.tidal && src.island !== dst.island)
+              assert.ok(src.x === dst.x || src.y === dst.y)
+              assert.ok([from, to].includes(at(g.map, a).i) || at(g.map, a).tidal)
+            } else {
+              assert.ok(g.map.cells[hedge].wall)
+              assert.ok([from, hedge, to].includes(at(g.map, a).i))
+              assert.equal(distance(src, dst), 2)
+            }
+            assert.ok(Math.abs(distance(a, src) + distance(a, dst) - distance(src, dst)) < 1e-6)
             continue
           }
           assert.ok(at(g.map, a).walkable)

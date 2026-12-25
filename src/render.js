@@ -404,6 +404,10 @@ export class Renderer {
     if (a.hop) c.scale(1 + height * 0.32, 1 + height * 0.32)
     if (a.state === 'aiming') v.angle = a.angle
     c.rotate(v.angle)
+    if (g.map.tide && a.state === 'flying' && a.hop) {
+      const flap = Math.sin((g.tick - a.hop.start) * 0.78)
+      draw('chaser.raven.wings', 0, 0, 1.55 + 0.28 * flap, 0.96 - 0.1 * flap)
+    }
     const swing = a.hop || a.state === 'waiting' ? 0 : Math.sin(v.gait)
     for (const side of [-1, 1]) {
       if (a.kind === 'bat') break

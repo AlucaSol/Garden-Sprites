@@ -157,7 +157,7 @@ export function howTo() {
     ],
     [
       'archipelago.chaser.raven.body',
-      'In Archipelago, grow the sandy paths and leave through the treasure chest. Cross wet sand at low tide. When it flashes, reach land or planks before the water catches you.',
+      'In Archipelago, grow the sandy paths and leave through the treasure chest. Cross at low tide. When the sand flashes, reach land or planks. Parrots can fly across flooded channels.',
     ],
     [
       'space.chaser.gunner.body',

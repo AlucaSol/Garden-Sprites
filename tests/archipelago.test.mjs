@@ -3,7 +3,9 @@ import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
 import { Game } from '../src/game.js'
 import { generate } from '../src/levels.js'
-import { HZ, SCORE, ARCHIPELAGO_END } from '../src/config.js'
+import { chase } from '../src/motion.js'
+import { beginHop, elevation, grounded } from '../src/raven.js'
+import { ENEMIES, HZ, SCORE, ARCHIPELAGO_END } from '../src/config.js'
 import { active, at, distance, flood, route } from '../src/grid.js'
 import { setTide, FADE } from '../src/tide.js'
 import { Replica, snapshot } from '../src/network.js'
@@ -192,10 +194,105 @@ test('a solo gardener can finish every Archipelago level with live tides, real m
   }
 })
 
+// Hold high tide so a low-tide walk cannot hide a missed flight.
+test('the parrot seeks a bank and reaches every separated island at high tide', () => {
+  let indirect = false
+  for (let n = 91; n <= 120; n++) {
+    const map = generate(n)
+    for (const from of map.islands)
+      for (const to of map.islands) {
+        if (from === to) continue
+        const g = new Game(n),
+          m = g.map,
+          a = g.chasers.find((a) => a.kind === 'raven')
+        const bank = (key) => m.cells.find((c) => c.required && c.island === key)
+        go(a, bank(from))
+        go(g.players[0], bank(to))
+        assert.equal(route(m, bank(from).i, bank(to).i, 'raven').length, 0)
+        let flights = 0
+        for (let t = 0; t < 650; t++) {
+          g.tick++
+          chase(g, a)
+          if (a.hop && a.hop.start === g.tick && m.cells[a.hop.hedge].tidal) flights++
+          if (!a.hop && at(m, a).island === to) break
+        }
+        assert.ok(!a.hop && at(m, a).island === to && flights > 0, 'level ' + n + ' ' + from + ' to ' + to)
+        if (flights >= 2) indirect = true
+      }
+  }
+  assert.ok(indirect)
+})
+
+test('a parrot flies continuously over a wide flood, lands safely and resumes pursuit', () => {
+  const g = new Game(94, 2),
+    m = g.map,
+    a = g.chasers.find((a) => a.kind === 'raven'),
+    copy = new Replica()
+  // Row four has a seven-cell flooded stretch between columns five and thirteen.
+  const from = m.cells[4 * m.w + 5]
+  const hop = { from: from.i, hedge: from.i + 1, to: from.i + 8 }
+  const dst = m.cells[hop.to]
+  for (const enemy of g.chasers) {
+    go(enemy, from)
+    if (enemy !== a) {
+      assert.ok(!beginHop(g, enemy, hop))
+      enemy.wait = 400
+    }
+  }
+  go(g.players[0], dst)
+  assert.ok(!beginHop(g, a, { ...hop, to: hop.hedge }))
+  assert.ok(beginHop(g, a, hop))
+  assert.equal(a.state, 'prepare')
+  const crossed = new Set()
+  for (let t = 1; t < 120 && a.hop; t++) {
+    const prev = { x: a.x, y: a.y }
+    g.step()
+    assert.ok(active(a) && a.sunk == null)
+    if (at(m, a).flooded) {
+      assert.equal(a.state, 'flying')
+      assert.ok(distance(prev, a) > 0 && !grounded(a, g.tick))
+      crossed.add(at(m, a).i)
+      assert.ok(copy.accept(JSON.parse(JSON.stringify({ ...snapshot(g, 1, false), seq: t }))))
+      const guest = copy.game.chasers.find((b) => b.kind === 'raven')
+      assert.deepEqual(guest.hop, a.hop)
+      assert.equal(guest.state, a.state)
+      assert.equal(elevation(guest, t), elevation(a, t))
+      assert.ok(distance(a, guest) < 0.001)
+    }
+  }
+  assert.equal(crossed.size, 7)
+  assert.ok(!a.hop && at(m, a) === dst)
+  assert.ok(!grounded(a, g.tick))
+  advance(g, ENEMIES.raven.landingGrace)
+  assert.equal(g.players[0].catches, 1)
+  go(a, from)
+  a.next = -1
+  setTide(m, 8 * HZ)
+  assert.ok(!beginHop(g, a, hop))
+})
+test('a crossing stays airborne when the channel drains during flight', () => {
+  const g = new Game(94),
+    m = g.map,
+    a = g.chasers.find((a) => a.kind === 'raven')
+  const from = 4 * m.w + 5
+  go(a, m.cells[from])
+  g.tick = 6 * HZ
+  setTide(m, g.tick)
+  assert.ok(beginHop(g, a, { from, hedge: from + 1, to: from + 8 }))
+  advance(g, 2 * HZ)
+  assert.equal(m.tide.phase, 'Low tide')
+  assert.equal(a.state, 'flying')
+  assert.ok(elevation(a, g.tick) > 0)
+  until(g, () => !a.hop)
+  assert.equal(at(m, a).i, from + 8)
+  assert.ok(active(a))
+})
+
 test('Archipelago has original themed enemies and shares the Garden players', async () => {
   const root = new URL('../assets/archipelago/', import.meta.url)
   const art = JSON.parse(await readFile(new URL('manifest.json', root), 'utf8'))
   for (const kind of ['beetle', 'crow', 'cat', 'raven']) assert.ok(art['chaser.' + kind + '.body'])
+  assert.ok(art['chaser.raven.wings'])
   assert.ok(!art['character.gardener.one.body'])
   for (const item of Object.values(art))
     assert.match(await readFile(new URL(item.src, root), 'utf8'), /^<svg/)

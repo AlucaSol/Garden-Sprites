@@ -49,6 +49,14 @@ for(const [kind,scarf,shade] of [['cat','#9844d0','#53206f'],['crow','#19c4bf','
  P('M21 43Q32 64 62 56Q73 53 79 43','none',scarf,5))
 }
 asset(
+  'chaser.raven.wings',
+  pair(
+    P('M46 31Q23 11 2 21L9 32L3 36L12 46L6 51L20 60L16 67L39 77L47 62Z','#1d83cf',ink,3)+
+    P('M45 33Q24 16 9 25L18 32L11 36L25 45L19 48L35 60L45 57Z',gold,ink,2)+
+    P('M48 32Q35 14 17 24L25 31L20 34L36 44L33 49L47 54Z','#ff4837',ink,2)
+  ),
+)
+asset(
   'chaser.raven.body',
   P('M37 59L35 89L46 81L51 98L64 82L65 59Z', '#1d83cf', ink, 4) +
     O(50, 51, 26, 34, '#c8213a', ink, 4) +

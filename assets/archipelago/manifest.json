@@ -8,6 +8,9 @@
   "chaser.crow.body": {
     "src": "chaser-crow-body.svg"
   },
+  "chaser.raven.wings": {
+    "src": "chaser-raven-wings.svg"
+  },
   "chaser.raven.body": {
     "src": "chaser-raven-body.svg"
   },
