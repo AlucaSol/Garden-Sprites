@@ -23,7 +23,7 @@ test('the Himalayas appear one level at a time, including completed legacy saves
   }
   assert.match(results(new Game(30, 2), {}, false), /Enter Himalayas/)
   assert.doesNotMatch(results(new Game(31, 2), {}, true), /data-cmd="next"/)
-  assert.doesNotMatch(results(new Game(60, 2), {}, false), /data-cmd="next"/)
+  assert.doesNotMatch(results(new Game(90, 2), {}, false), /data-cmd="next"/)
 })
 test('the tablet default respects manual preferences and assigns only local controls', () => {
   const screen = { width: 1024, height: 768 }
@@ -41,7 +41,7 @@ test('the tablet default respects manual preferences and assigns only local cont
 test('all mountains have distinct layouts, two mechanics and stronger enemies', () => {
   const seen = new Set()
   const garden = progression(30)
-  assert.equal(new Set(LEVEL_NAMES).size, 60)
+  assert.equal(new Set(LEVEL_NAMES).size, 90)
   for (let n = 1; n <= 60; n++) {
     const m = generate(n)
     const shape = m.cells.map((c) => Number(c.wall)).join('')

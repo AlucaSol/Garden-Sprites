@@ -94,7 +94,13 @@ export class Renderer {
       const pass = g.players.some((p) => active(p) && (p.x - x) ** 2 + (p.y - y) ** 2 < 0.45 ** 2)
       draw('safe.thorns.closed', x, y, 1.14, 1, vertical ? pi / 2 : 0, pass ? 0.22 : 1)
     }
-    if (!start.zone) curtain(start.x, start.y - 0.5, false)
+    if (m.landing) {
+      for (const [i, j] of m.landing.doors) {
+        const a = m.cells[i],
+          z = m.cells[j]
+        curtain((a.x + z.x) / 2, (a.y + z.y) / 2, a.y === z.y)
+      }
+    } else if (!start.zone) curtain(start.x, start.y - 0.5, false)
     for (const id of m.passages) {
       const a = m.cells[id]
       curtain(a.x, a.y, m.cells[id + 1].walkable)
@@ -104,20 +110,30 @@ export class Renderer {
         z = m.cells[j]
       curtain((a.x + z.x) / 2, (a.y + z.y) / 2, a.y === z.y)
     }
-    const part = ease(clamp((b - 0.52) / 0.48, 0, 1))
-    for (const side of [-1, 1]) {
-      const key = 'exit.thorns.' + (side < 0 ? 'left' : 'right') + '.'
-      const x = exit.x + side * (0.31 + part * 0.62)
-      if (b < 0.55) draw(key + 'closed', x, 0.06, 0.68, 1.21)
-      if (b) draw(key + 'blooming', x, 0.06, 0.68, 1.21, 0, clamp(b * 2.4, 0, 1))
-    }
-    if (m.open) {
-      const y = 0.1 + Math.sin(t * 6) * 0.07
-      this.line(exit.x - 0.23, y, 0.23, -0.22, 0.105, '#fff7b1')
-      this.line(exit.x + 0.23, y, -0.23, -0.22, 0.105, '#fff7b1')
+    if (m.landing) {
+      draw('exit.portal', exit.x, exit.y, 1.03)
+      if (b) draw('exit.active', exit.x, exit.y, 1.06, 1.06, t * 1.4, clamp(b, 0, 1))
+    } else {
+      const part = ease(clamp((b - 0.52) / 0.48, 0, 1))
+      for (const side of [-1, 1]) {
+        const key = 'exit.thorns.' + (side < 0 ? 'left' : 'right') + '.'
+        const x = exit.x + side * (0.31 + part * 0.62)
+        if (b < 0.55) draw(key + 'closed', x, 0.06, 0.68, 1.21)
+        if (b) draw(key + 'blooming', x, 0.06, 0.68, 1.21, 0, clamp(b * 2.4, 0, 1))
+      }
+      if (m.open) {
+        const y = 0.1 + Math.sin(t * 6) * 0.07
+        this.line(exit.x - 0.23, y, 0.23, -0.22, 0.105, '#fff7b1')
+        this.line(exit.x + 0.23, y, -0.23, -0.22, 0.105, '#fff7b1')
+      }
     }
     for (const a of g.actors) if (!a.hop) this.drawActor(g, a, t, dt)
     for (const a of g.chasers) if (a.hop) this.drawActor(g, a, t, dt)
+    if (m.landing) {
+      const ship = m.cells[m.landing.ship]
+      draw('decor.lander', ship.x, ship.y - 0.27 * m.landing.dir, 2.58, 1.55)
+      for (const r of g.rays) draw('effect.ray', r.x, r.y, 0.76, 0.38, Math.atan2(r.dy, r.dx))
+    }
     for (const p of this.particles) {
       if (p.life <= 0) continue
       p.life -= dt
@@ -264,6 +280,7 @@ export class Renderer {
     c.save()
     c.translate(v.x, v.y - height * 0.32 + prep)
     if (a.hop) c.scale(1 + height * 0.32, 1 + height * 0.32)
+    if (a.state === 'aiming') v.angle = a.angle
     c.rotate(v.angle)
     const swing = a.hop ? 0 : Math.sin(v.gait)
     for (const side of [-1, 1]) {
@@ -287,6 +304,12 @@ export class Renderer {
     const hop = ['crow', 'raven'].includes(a.kind) ? Math.abs(swing) * 0.075 : 0
     draw(key, 0, -hop, isPlayer ? 0.98 + Math.sin(t * 3) * 0.008 : 1.04 + hop)
     c.restore()
+    if (a.state === 'aiming') {
+      const x = v.x + Math.sin(v.angle) * 0.47,
+        y = v.y - Math.cos(v.angle) * 0.47
+      this.oval(x, y, 0.18, 0.18, '#ff4056b0')
+      this.oval(x, y, 0.09, 0.09, '#fff8b4')
+    }
     if (a.alertUntil > g.tick || a.state === 'prepare') {
       const x = v.x + 0.28,
         y = Math.max(-0.4, v.y - 0.81)

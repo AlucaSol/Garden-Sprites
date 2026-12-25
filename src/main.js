@@ -80,7 +80,7 @@ function home() {
   room?.close()
   room = null
   game = null
-  assets.useWorld(false)
+  assets.useWorld()
   controls.touch.clear()
   controls.enabled = false
   paused = false
@@ -98,7 +98,7 @@ function launch() {
   controls.enabled = true
   controls.keys.clear()
   controls.touch.clear()
-  assets.useWorld(!!game.map.spec.mountain)
+  assets.useWorld(game.map.spec)
   ui.board(game, room, data.master, data.touch)
   ui.countdown(game)
   ui.update(game, room, controls.method, debug)

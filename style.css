@@ -587,7 +587,7 @@ tr:last-child td {
   padding: 0.24rem;
   gap: 0.24rem;
   margin: 0 auto 1rem;
-  width: min(100%, 22rem);
+  width: min(100%, 30rem);
 }
 .worlds button {
   flex: 1;
@@ -598,7 +598,10 @@ tr:last-child td {
   background: #417347;
   color: white;
 }
-.worlds button:last-child[aria-pressed='true'] {
+.worlds button:nth-child(3)[aria-pressed='true'] {
+  background: #59399e;
+}
+.worlds button:nth-child(2)[aria-pressed='true'] {
   background: #325587;
 }
 .mountains .level {
@@ -616,6 +619,37 @@ tr:last-child td {
 #garden {
   --rail: clamp(142px, 14.4vw, 256px);
   grid-template-columns: minmax(0, 1fr) var(--rail);
+}
+.cosmos .level {
+  background: linear-gradient(#f8f2ff, #dacbff);
+  border-color: #543681;
+  color: #352461;
+  box-shadow:
+    0 0.19rem #533d76,
+    inset 0 -0.2rem #b1a2ef;
+}
+.cosmos .chosen {
+  background: linear-gradient(#8052cf, #503098);
+  color: white;
+}
+#garden.space {
+  background: #100e31;
+}
+.space aside {
+  border-color: #26204d;
+  background: linear-gradient(#f6f2ff, #d9d8ff);
+  box-shadow: inset 0.2rem 0 #a997f3;
+  color: #342560;
+  --muted: #5b517a;
+}
+.space .player {
+  border-color: #b2a6db;
+}
+.space meter::-webkit-meter-optimum-value {
+  background: #673ecc;
+}
+.space #countdown {
+  background: #2d2166ee;
 }
 #garden.mountain {
   background: #dfedff;

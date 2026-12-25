@@ -7,7 +7,7 @@ const GROW_TICKS = 8
 
 function pathKey(m, cell, grass) {
   const key = grass ? 'tile.path.grass' : 'tile.path.dirt'
-  const variant = m.spec.mountain && (cell.i * 17 + cell.x * cell.y + m.seed) % 4
+  const variant = (m.spec.mountain || m.spec.space) && (cell.i * 17 + cell.x * cell.y + m.seed) % 4
   return variant ? key + '.' + variant : key
 }
 // The backing canvas uses the world transform so scenery needs one unscaled blit.
@@ -45,27 +45,37 @@ export class Landscape {
           const v = Math.abs(x * 157 + y * 269 + x * y * 13 + 17 * y * y)
           if (v % 5 === 2 || (cell && v % 7 === 0))
             this.decor.push({
-              key: flowers[v % 3],
+              key: m.spec.space ? (v % 13 === 0 ? 'decor.planet' : 'decor.star') : flowers[v % 3],
               x: x + ((v % 8) - 4) * 0.07,
               y: y + ((v % 11) - 5) * 0.044,
               v,
             })
         } else if (cell.wall) {
-          c.fillStyle = m.spec.mountain ? '#bed1ed' : '#467f39'
+          c.fillStyle = m.spec.space ? '#161137' : m.spec.mountain ? '#bed1ed' : '#467f39'
           c.fillRect(x - 0.51, y - 0.51, 1.02, 1.02)
           const i = cell.i,
             sides = adjacent(m, i).filter((j) => m.cells[j].wall && !m.cells[j].lawn)
-          const shape =
-            sides.length === 2
+          const shape = m.spec.space
+            ? ['corner', 'end', 'straight', 'junction'][(i * 31 + y * x * 5 + m.seed) % 4]
+            : sides.length === 2
               ? sides[0] + sides[1] === 2 * i
                 ? 'straight'
                 : 'corner'
               : sides.length > 2
                 ? 'junction'
                 : 'end'
-          this.walls.push({ x, y, i, key: 'wall.hedge.' + shape })
+          this.walls.push({
+            x,
+            y,
+            i,
+            key: m.spec.space && cell.edges.length < 4 ? 'wall.rim' : 'wall.hedge.' + shape,
+          })
         } else this.draw(pathKey(m, cell, !cell.required), x, y, 1.035)
       }
+    if (m.spec.space) {
+      this.draw('decor.planet', 3, -1.25, 1.45, 1.45, -0.12)
+      this.draw('decor.planet', m.w - 4, m.h + 0.17, 1.08, 1.08, 0.16)
+    }
     if (m.n === 1) this.draw('decor.pond', 5.29, 7.83, 2.96, 1.2)
     for (const cell of this.walls) this.staticHedge(cell)
     this.count = 0
@@ -80,7 +90,8 @@ export class Landscape {
   }
   hedge(draw, { key, x, y, i }, angle) {
     draw(key, x + angle, y - 0.025, 1.075, 1.11, angle)
-    if (i % 11 === 4 || i % 17 === 5) draw(flowers[i % 3], x + 0.16, y - 0.12, 0.43, 0.43, angle * 4)
+    if (!this.map.spec.space && (i % 11 === 4 || i % 17 === 5))
+      draw(flowers[i % 3], x + 0.16, y - 0.12, 0.43, 0.43, angle * 4)
   }
   // Both gardeners earned half credit. Cache one split bloom using the
   // current asset pack so each shared flower still takes one draw per frame.

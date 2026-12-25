@@ -3,6 +3,7 @@ import { generate, random } from './levels.js'
 import { at, distance, adjacent, waterBlocks } from './grid.js'
 import { actor, active, move, chase, commitLog, blocked } from './motion.js'
 import { grounded } from './raven.js'
+import { advanceRays } from './ray.js'
 import { gardeners } from './gardeners.js'
 
 export class Game {
@@ -11,11 +12,14 @@ export class Game {
     this.rand = random(m.seed)
     this.tick = this.grown = this.bloom = this.freeze = 0
     this.wins = wins.slice()
+    this.rays = []
     this.events = []
     this.paths = m.cells.filter((c) => c.required).map((c) => c.i)
     this.patrolPaths = this.paths.filter((i) => !m.cells[i].zone && m.water?.gate !== i)
     this.players = Array.from({ length: count }, (_, i) => {
-      const home = { x: m.cells[m.start].x + (count === 1 ? 0 : i ? 0.2 : -0.2), y: m.h - 1 }
+      const start = m.cells[m.start]
+      const offset = m.landing ? 0.82 : 0.2
+      const home = { x: start.x + (count === 1 ? 0 : i ? offset : -offset), y: start.y }
       return {
         ...actor('player', home),
         gardener: gardeners[i],
@@ -238,6 +242,7 @@ export class Game {
         p.escaped = true
         this.emit('flower', p)
       }
+    if (this.rays.length) advanceRays(this)
     for (const a of this.chasers) {
       if (!active(a)) continue
       chase(this, a)

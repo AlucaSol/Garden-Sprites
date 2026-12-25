@@ -1,4 +1,5 @@
-import { LEVEL_COUNT, progression } from './config.js'
+import { landing, placePortal, validLanding } from './landing.js'
+import { HIMALAYA_END, LEVEL_COUNT, progression } from './config.js'
 import { adjacent, distance, flood, route, neighbors } from './grid.js'
 import { refine, validateFairness } from './fairness.js'
 
@@ -28,7 +29,7 @@ function build(n, seed) {
     object: null,
     reserved: false,
   }))
-  const start = (h - 1) * w + 1,
+  let start = (h - 1) * w + 1,
     end = w - 2
   const m = {
     n,
@@ -67,8 +68,10 @@ function build(n, seed) {
     }
     for (const c of cells) if (c.wall && !cells.some((b) => b.walkable && distance(c, b) < 1.5)) c.lawn = true
   } else {
-    const stack = [start - w]
-    carve(start - w)
+    const first = spec.space ? landing(m, n - HIMALAYA_END - 1, carve, rand) : start - w
+    const stack = [first]
+    carve(first)
+    start = m.start
     while (stack.length) {
       const i = stack.at(-1)
       const next = [i - 2, i + 2, i - 2 * w, i + 2 * w].filter(
@@ -85,20 +88,38 @@ function build(n, seed) {
       stack.push(j)
     }
     // Break a few interior walls, preferring a loop to a long dead end.
-    const gaps = cells.filter((c) => c.wall && c.x && c.y && c.x < w - 1 && c.y < h - 1 && (c.x + c.y) % 2)
+    const gaps = cells.filter(
+      (c) =>
+        c.wall &&
+        c.x &&
+        c.y &&
+        c.x < w - 1 &&
+        c.y < h - 1 &&
+        (c.x + c.y) % 2 &&
+        (!spec.space || !c.edges.some((j) => cells[j].landing)),
+    )
     for (
       let k = 0;
-      k < Math.min(gaps.length, 3 + Math.floor((spec.mountain ? 20 + (n % 11) : n) * 0.47));
+      k <
+      Math.min(
+        gaps.length,
+        3 + Math.floor((spec.space ? 19 + (n % 10) : spec.mountain ? 20 + (n % 11) : n) * 0.47),
+      );
       k++
     ) {
       const idx = Math.floor(rand() * gaps.length)
       carve(gaps.splice(idx, 1)[0].i)
     }
   }
-  Object.assign(carve(start), { safe: true, required: false })
-  Object.assign(carve(end), { exit: true, required: false })
+  if (spec.space) {
+    if (!placePortal(m, pick)) return
+  } else {
+    Object.assign(carve(start), { safe: true, required: false })
+    Object.assign(carve(end), { exit: true, required: false })
+  }
   const has = (name) => spec.families.includes(name)
-  const free = () => cells.filter((c) => c.required && !c.object && distance(c, cells[start]) > 1.9)
+  const free = () =>
+    cells.filter((c) => c.required && !c.doorway && !c.object && distance(c, cells[start]) > 1.9)
   const mark = (ids, name) => ids.forEach((i) => (cells[i].object = name))
   if (has('log')) {
     const bases = free().filter((c) => c.x < w - 2 && c.y < h - 2 && c.x % 2 && c.y % 2)
@@ -106,6 +127,7 @@ function build(n, seed) {
     if (!a) return
     const i = a.i,
       ids = [i, i + 1, i + w, i + w + 1]
+    if (spec.space && ids.some((id) => cells[id].landing || cells[id].doorway || cells[id].exit)) return
     ids.forEach(carve)
     mark(ids, 'log')
     m.log = { ids, x: a.x + 0.5, y: a.y + 0.5, vertical: false, turn: 0, recoil: 0, dir: 1, credit: false }
@@ -113,7 +135,7 @@ function build(n, seed) {
   if (has('bramble')) {
     const a = pick(free().filter((c) => adjacent(m, c.i).filter((j) => cells[j].required).length === 2))
     if (!a) return
-    const b = pick(adjacent(m, a.i).filter((j) => cells[j].required && !cells[j].object))
+    const b = pick(adjacent(m, a.i).filter((j) => cells[j].required && !cells[j].doorway && !cells[j].object))
     if (!b) return
     m.bramble = { from: a.i, to: b, flex: 0 }
     mark([a.i, b], 'bramble')
@@ -139,7 +161,9 @@ function build(n, seed) {
     const ids = [a.i]
     while (ids.length < 8) {
       const j = pick(
-        adjacent(m, ids.at(-1)).filter((j) => cells[j].required && !cells[j].object && !ids.includes(j)),
+        adjacent(m, ids.at(-1)).filter(
+          (j) => cells[j].required && !cells[j].doorway && !cells[j].object && !ids.includes(j),
+        ),
       )
       if (!j) break
       ids.push(j)
@@ -163,7 +187,9 @@ function build(n, seed) {
   for (const kind of spec.enemies) {
     const a = pick(
       free().filter(
-        (c) => distance(c, cells[start]) > w * 0.56 && m.spawns.every((s) => distance(c, cells[s.id]) > 3),
+        (c) =>
+          distance(c, cells[start]) > (spec.space ? 6 : w * 0.56) &&
+          m.spawns.every((s) => distance(c, cells[s.id]) > 3),
       ),
     )
     if (!a) return
@@ -177,8 +203,13 @@ function build(n, seed) {
 export function validate(m) {
   if (!m || m.w > 21 || m.h > 13 || m.w * m.h !== m.cells.length || m.spec.families.length > 2) return false
   const { cells, start, end, water, log, bramble, stumps, scent } = m
-  if (!cells[start].safe || !cells[end].exit || cells[start].y !== m.h - 1 || cells[end].y !== 0) return false
-  if ([start, end].some((i) => adjacent(m, i).filter((j) => cells[j].walkable).length !== 1)) return false
+  if (!cells[start].safe || !cells[end].exit) return false
+  if (m.spec.space) {
+    if (!validLanding(m)) return false
+  } else {
+    if (cells[start].y !== m.h - 1 || cells[end].y !== 0) return false
+    if ([start, end].some((i) => adjacent(m, i).filter((j) => cells[j].walkable).length !== 1)) return false
+  }
   const required = cells.filter((c) => c.required)
   if (
     !required.length ||
@@ -213,7 +244,7 @@ export function validate(m) {
   if (log && log.ids.some((i, k) => i !== log.ids[0] + (k % 2) + Math.floor(k / 2) * m.w)) return false
   if (bramble && !adjacent(m, bramble.from).includes(bramble.to)) return false
   // Keep the first junction within the distance covered by respawn immunity.
-  if (m.n > 1) {
+  if (m.n > 1 && !m.spec.space) {
     let from = start,
       at = start - m.w
     for (let steps = 1; ; steps++) {

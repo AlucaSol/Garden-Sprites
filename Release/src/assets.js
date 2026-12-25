@@ -1,4 +1,6 @@
 const root = new URL('../assets/', import.meta.url)
+// Bodies and HUD portraits share the same Garden sprites, including overrides.
+const sharedPlayer = (key) => key.startsWith('character.gardener.') || key.startsWith('ui.player.')
 const turns = { right: 1, down: 2, left: 3 }
 export class AssetManager {
   entries = new Map()
@@ -18,9 +20,16 @@ export class AssetManager {
         return {}
       }
     }
-    const [base, custom, alpine] = await Promise.all(['default', 'overrides', 'himalaya'].map(read))
-    for (const [key, item] of Object.entries(alpine))
-      base['himalaya.' + key] = { ...item, src: '../himalaya/' + item.src }
+    const [base, custom, ...packs] = await Promise.all(
+      ['default', 'overrides', 'himalaya', 'space'].map(read),
+    )
+    const themes = ['himalaya', 'space']
+    for (const [i, pack] of packs.entries()) {
+      const folder = themes[i]
+      for (const [key, item] of Object.entries(pack)) {
+        if (!sharedPlayer(key)) base[folder + '.' + key] = { ...item, src: '../' + folder + '/' + item.src }
+      }
+    }
     await Promise.all(
       [...new Set([...Object.keys(base), ...Object.keys(custom)])].map(async (key) => {
         for (const [folder, entry] of [
@@ -54,16 +63,21 @@ export class AssetManager {
       }),
     )
     this.garden = this.entries
-    this.himalaya = new Map(this.entries)
-    for (const [key, value] of this.entries)
-      if (key.startsWith('himalaya.')) this.himalaya.set(key.slice(9), value)
+    for (const name of themes) {
+      const themed = (this[name] = new Map(this.garden))
+      for (const [key, value] of this.garden) {
+        if (!key.startsWith(name + '.')) continue
+        const local = key.slice(name.length + 1)
+        if (!sharedPlayer(local)) themed.set(local, value)
+      }
+    }
     this.revision++
     this.animatedTerrain = [...this.entries].some(
-      ([key, item]) => item.frames > 1 && /^(himalaya\.)?(tile\.|wall\.|decor\.)/.test(key),
+      ([key, item]) => item.frames > 1 && /^((himalaya|space)\.)?(tile\.|wall\.|decor\.)/.test(key),
     )
   }
-  useWorld(mountain) {
-    const pack = mountain ? this.himalaya : this.garden
+  useWorld(spec) {
+    const pack = spec?.space ? this.space : spec?.mountain ? this.himalaya : this.garden
     if (this.entries !== pack) {
       this.entries = pack
       this.revision++

@@ -1,5 +1,5 @@
 import { tablet, padMarkup } from './device.js'
-import { LEVEL_COUNT, GARDEN_LEVELS, LEVEL_NAMES, HZ, SCORE } from './config.js'
+import { LEVEL_COUNT, HIMALAYA_END, GARDEN_LEVELS, LEVEL_NAMES, HZ, SCORE } from './config.js'
 
 export const $ = (q) => document.querySelector(q)
 export const stamp = (ticks) =>
@@ -9,7 +9,10 @@ export const stamp = (ticks) =>
   '.' +
   Math.floor((ticks % HZ) / 3)
 export const levelName = (n) =>
-  (n > GARDEN_LEVELS ? 'Himalayas · ' : 'Level ') + n + ' · ' + LEVEL_NAMES[n - 1]
+  (n > HIMALAYA_END ? 'Outer Space · ' : n > GARDEN_LEVELS ? 'Himalayas · ' : 'Level ') +
+  n +
+  ' · ' +
+  LEVEL_NAMES[n - 1]
 export function save(data) {
   try {
     localStorage.setItem('garden.sprites.1', JSON.stringify(data))
@@ -18,10 +21,13 @@ export function save(data) {
   }
 }
 export function restoreProgress(old, touch) {
-  const initial = { worlds: 2, touch, master: 65, effects: 75, music: 22, unlocked: 1, best: {}, selected: 1 }
+  const initial = { worlds: 3, touch, master: 65, effects: 75, music: 22, unlocked: 1, best: {}, selected: 1 }
   const data = { ...initial, ...old }
   if (!old?.worlds && data.unlocked === GARDEN_LEVELS && (data.best.solo30 || data.best.duo30))
     data.unlocked++
+  if ((old?.worlds ?? 1) < 3 && data.unlocked === HIMALAYA_END && (data.best.solo60 || data.best.duo60))
+    data.unlocked++
+  data.worlds = 3
   return data
 }
 export function load() {
@@ -52,20 +58,27 @@ export function sliders(data) {
   )
 }
 export function levelGrid(max, level) {
-  const mountain = level > GARDEN_LEVELS
-  const start = mountain ? GARDEN_LEVELS : 0
+  const worlds = [
+    ['Garden', 0, ''],
+    ['Himalayas', GARDEN_LEVELS, 'mountains'],
+    ['Outer Space', HIMALAYA_END, 'cosmos'],
+  ]
+  const index = level > HIMALAYA_END ? 2 : level > GARDEN_LEVELS ? 1 : 0
+  const [, start, style] = worlds[index]
   const tabs =
     max > GARDEN_LEVELS
-      ? `<div class="worlds">
-  <button data-cmd="world" data-value="1" aria-pressed="${!mountain}">Garden</button>
-  <button data-cmd="world" data-value="31" aria-pressed="${mountain}">Himalayas</button></div>`
+      ? `<div class="worlds">${worlds
+          .filter(([, offset]) => max > offset)
+          .map(
+            ([label, offset], i) =>
+              `<button data-cmd="world" data-value="${offset + 1}" aria-pressed="${index === i}">${label}</button>`,
+          )
+          .join('')}</div>`
       : ''
+  const end = index ? Math.min(max, start + 30) : GARDEN_LEVELS
   return (
     tabs +
-    `<div class="levels ${mountain ? 'mountains' : ''}">${LEVEL_NAMES.slice(
-      start,
-      mountain ? max : GARDEN_LEVELS,
-    )
+    `<div class="levels ${style}">${LEVEL_NAMES.slice(start, end)
       .map((name, i) => {
         const n = start + i + 1
         return `<button class="level ${n === level ? 'chosen' : ''}" data-cmd="level" data-value="${n}" title="${name}" ${n > max ? 'disabled' : ''}>${n > max ? img('lock') : ''}${n}</button>`
@@ -76,13 +89,13 @@ export function levelGrid(max, level) {
 export function howTo() {
   const rows = [
     [
-      'character.gardener.one.body',
+      'character.gardener.one.body', // Shared across all worlds
       'Move with <b>WASD</b> or the first controller. Use the <b>arrow keys</b> for Gardener 2. Online, either set works. Enable touch pads in Settings.',
     ],
     ['sprout', 'Walk every dirt path to make it bloom. Each new tile earns 10 points, split on a tie.'],
     [
       'chaser.beetle.body',
-      'Dodge pests or lose 100 points. You’ll return to the thorn shelter with two seconds of protection.',
+      'Dodge pests or lose 100 points. You’ll return to your starting area with two seconds of protection.',
     ],
     [
       'safe.thorns.closed',
@@ -93,6 +106,10 @@ export function howTo() {
       'Beetles track you. Caterpillars sprint on sight. Turn a corner to shake them.',
     ],
     ['chaser.raven.body', 'A raven pauses before hopping a hedge. It can land inside a shelter.'],
+    [
+      'space.chaser.gunner.body',
+      'In Outer Space, dodge when a gunner flashes. Cyan shields stop shots. Finish the garden to light the exit portal.',
+    ],
     ['interactive.log', 'Push one end of a log to turn it. A gardener or pest can block the turn.'],
     [
       'interactive.water.plugged',
@@ -124,9 +141,11 @@ export function results(g, best, guest) {
     ? g.winner === -1
       ? 'A draw!'
       : 'Gardener ' + (g.winner + 1) + ' wins!'
-    : g.map.spec.mountain
-      ? 'Mountain restored!'
-      : 'Garden restored!'
+    : g.map.spec.space
+      ? 'Orbit restored!'
+      : g.map.spec.mountain
+        ? 'Mountain restored!'
+        : 'Garden restored!'
   return `<h2>${heading}</h2><p>${levelName(g.map.n)} · ${stamp(g.tick)}</p>
     <table><tr><th></th><th>Gardener 1</th>${duo ? '<th>Gardener 2</th>' : ''}</tr>
     ${row('Tiles grown · points', (p) => p.cells + ' · ' + ((p.cells - p.shared) * SCORE.cell + p.shared * SCORE.shared))}
@@ -137,7 +156,7 @@ export function results(g, best, guest) {
     ${duo ? row('Round wins', (_, i) => g.wins[i]) : ''}
     ${row('Total score', (p) => p.score)}</table>
     <p>${duo ? '' : `Personal best · ${best.score} points · Fastest ${stamp(best.time)}`}</p>
-    ${guest ? '<p>Waiting for the host to choose a level.</p>' : `<div class="buttons">${btn('restart', 'Retry')}${g.map.n < LEVEL_COUNT ? primary('next', g.map.n === GARDEN_LEVELS ? 'Enter Himalayas' : 'Next Level') : primary('home', 'Finish')}</div>`}
+    ${guest ? '<p>Waiting for the host to choose a level.</p>' : `<div class="buttons">${btn('restart', 'Retry')}${g.map.n < LEVEL_COUNT ? primary('next', g.map.n === GARDEN_LEVELS ? 'Enter Himalayas' : g.map.n === HIMALAYA_END ? 'Enter Outer Space' : 'Next Level') : primary('home', 'Finish')}</div>`}
     ${!guest && g.map.n < LEVEL_COUNT ? '<p class="next-hint">Press Space to continue</p>' : ''}${back('home', 'Return to Menu')}`
 }
 export class UI {
@@ -190,13 +209,14 @@ export class UI {
   }
   board(g, room, master, touch) {
     $('#garden').classList.toggle('mountain', !!g.map.spec.mountain)
+    $('#garden').classList.toggle('space', !!g.map.spec.space)
     this.touch = touch
     $('#pads').innerHTML = touch ? padMarkup(g.players.length, room) : ''
     this.name = 'play'
     $('#garden').hidden = false
     $('#menu').hidden = true
     $('aside').innerHTML =
-      `<header><small>${g.map.spec.mountain ? 'HIMALAYAS · ' : ''}LEVEL ${g.map.n}</small><h2>${LEVEL_NAMES[g.map.n - 1]}</h2></header>
+      `<header><small>${g.map.spec.space ? 'OUTER SPACE · ' : g.map.spec.mountain ? 'HIMALAYAS · ' : ''}LEVEL ${g.map.n}</small><h2>${LEVEL_NAMES[g.map.n - 1]}</h2></header>
       <div><div class="progress">${img('sprout')}<span id="percent"></span></div><meter min="0" max="100" aria-label="Garden completion"></meter></div>
       ${g.players
         .map(

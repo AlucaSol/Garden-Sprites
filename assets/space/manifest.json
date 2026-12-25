@@ -1,0 +1,432 @@
+{
+  "tile.lawn": {
+    "src": "tile.lawn.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "decor.star": {
+    "src": "decor.star.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "decor.planet": {
+    "src": "decor.planet.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "tile.path.dirt": {
+    "src": "tile.path.dirt.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "tile.path.grass": {
+    "src": "tile.path.grass.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "tile.path.dirt.1": {
+    "src": "tile.path.dirt.1.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "tile.path.grass.1": {
+    "src": "tile.path.grass.1.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "tile.path.dirt.2": {
+    "src": "tile.path.dirt.2.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "tile.path.grass.2": {
+    "src": "tile.path.grass.2.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "tile.path.dirt.3": {
+    "src": "tile.path.dirt.3.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "tile.path.grass.3": {
+    "src": "tile.path.grass.3.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "wall.rim": {
+    "src": "wall.rim.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "wall.hedge.straight": {
+    "src": "wall.hedge.straight.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "wall.hedge.corner": {
+    "src": "wall.hedge.corner.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "wall.hedge.end": {
+    "src": "wall.hedge.end.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "wall.hedge.junction": {
+    "src": "wall.hedge.junction.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "decor.flower.blue": {
+    "src": "decor.flower.blue.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "decor.flower.pink": {
+    "src": "decor.flower.pink.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "decor.flower.yellow": {
+    "src": "decor.flower.yellow.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "ui.sprout": {
+    "src": "ui.sprout.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "effect.leaf_burst": {
+    "src": "effect.leaf_burst.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "effect.exit_bloom": {
+    "src": "effect.exit_bloom.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "effect.grass_growth": {
+    "src": "effect.grass_growth.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "safe.thorns.closed": {
+    "src": "safe.thorns.closed.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "exit.portal": {
+    "src": "exit.portal.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "exit.active": {
+    "src": "exit.active.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "interactive.stump.entrance": {
+    "src": "interactive.stump.entrance.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "interactive.scent_blossom": {
+    "src": "interactive.scent_blossom.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "interactive.bloom_gate.closed": {
+    "src": "interactive.bloom_gate.closed.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "interactive.bloom_gate.open": {
+    "src": "interactive.bloom_gate.open.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "interactive.bramble.one_way": {
+    "src": "interactive.bramble.one_way.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "decor.pond": {
+    "src": "decor.pond.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "decor.stepping_stones": {
+    "src": "decor.stepping_stones.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "interactive.water.plugged": {
+    "src": "interactive.water.plugged.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "interactive.water.released": {
+    "src": "interactive.water.released.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "interactive.log": {
+    "src": "interactive.log.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "interactive.channel.dry": {
+    "src": "interactive.channel.dry.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "interactive.channel.flowing": {
+    "src": "interactive.channel.flowing.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "decor.lander": {
+    "src": "decor.lander.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "chaser.caterpillar.body": {
+    "src": "chaser.caterpillar.body.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "chaser.raven.body": {
+    "src": "chaser.raven.body.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "chaser.gunner.body": {
+    "src": "chaser.gunner.body.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  },
+  "effect.ray": {
+    "src": "effect.ray.svg",
+    "forward": "up",
+    "scale": 1,
+    "anchor": [
+      0.5,
+      0.5
+    ],
+    "frames": 1
+  }
+}

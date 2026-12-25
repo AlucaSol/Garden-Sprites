@@ -5,6 +5,7 @@ export const adjacent = (m, i) =>
   m.cells[i].edges ??
   [i - m.w, i + 1, i + m.w, i - 1].filter((j) => m.cells[j] && Math.abs(m.cells[i].x - m.cells[j].x) <= 1)
 export const bug = (kind) => kind === 'beetle' || kind === 'caterpillar'
+export const canTunnel = (kind) => bug(kind) || kind === 'gunner'
 export const active = (a) => !a.dead && !a.escaped && !a.tunnel
 export function logBlocks(log, a, b, vertical = log.vertical) {
   // Four cell centres surround the pivot. Each orientation cuts two graph edges.
@@ -29,7 +30,7 @@ export function canCross(m, i, j, kind = 'player', opened = m.open) {
 }
 export function neighbors(m, i, kind = 'player', opened = m.open) {
   const next = adjacent(m, i).filter((j) => canCross(m, i, j, kind, opened))
-  if (bug(kind) && m.stumps?.includes(i)) next.push(m.stumps[1 - m.stumps.indexOf(i)])
+  if (canTunnel(kind) && m.stumps?.includes(i)) next.push(m.stumps[1 - m.stumps.indexOf(i)])
   return next
 }
 export function flood(m, from, kind = 'player', opened = m.open, goal = -1) {

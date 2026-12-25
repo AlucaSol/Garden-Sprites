@@ -204,7 +204,7 @@ export function refine(m, rand) {
     const gap = bridges(m, candidate)[0] ?? bridges(m)[0]
     if (gap) connect(m, gap.cell, true)
   }
-  if (m.zones.length < F.maxZones && rand() < F.expandedStartChance) addZone(m, true, rand)
+  if (!m.landing && m.zones.length < F.maxZones && rand() < F.expandedStartChance) addZone(m, true, rand)
   if (m.zones.length < F.maxZones && rand() < F.additionalZoneChance) addZone(m, false, rand)
   return true
 }
@@ -216,7 +216,7 @@ export function validateFairness(m) {
     m.cells.some(
       (c) =>
         c.passage !== m.passages.includes(c.i) ||
-        c.safe !== (c.i === m.start || c.passage) ||
+        c.safe !== (c.i === m.start || !!c.landing || c.passage) ||
         (c.zone && !m.zones[c.zone - 1]?.ids.includes(c.i)),
     )
   )

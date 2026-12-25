@@ -1,7 +1,8 @@
 import { ENEMIES, SPEED, HZ, RADIUS, TURN, GAIT } from './config.js'
+import { aim, fire } from './ray.js'
 import { decide, sense, wander } from './ai.js'
 import { advanceHop, considerHop, seekExit } from './raven.js'
-import { active, at, clamp, distance, neighbors, route, bug, canCross, waterBlocks } from './grid.js'
+import { active, at, clamp, distance, neighbors, route, canTunnel, canCross, waterBlocks } from './grid.js'
 
 export function actor(kind, c) {
   return {
@@ -155,6 +156,7 @@ export function chase(g, a) {
     here = at(m, a),
     spec = m.spec,
     profile = ENEMIES[a.kind]
+  if (a.shot) return fire(g, a)
   if (a.hop) {
     advanceHop(g, a)
     return
@@ -170,6 +172,10 @@ export function chase(g, a) {
     a.plan = null
   }
   if (a.wait) {
+    if (a.kind === 'gunner' && a.next >= 0) {
+      const to = m.cells[a.next]
+      if (aim(g, a, Math.sign(to.x - a.x), Math.sign(to.y - a.y))) return
+    }
     a.wait--
     return
   }
@@ -206,6 +212,7 @@ export function chase(g, a) {
   const t = m.cells[a.next],
     d = distance(a, t),
     step = a.speed / HZ
+  if (a.kind === 'gunner' && aim(g, a, Math.sign(t.x - a.x), Math.sign(t.y - a.y))) return
   const k = d ? Math.min(1, step / d) : 0,
     dx = (t.x - a.x) * k,
     dy = (t.y - a.y) * k
@@ -219,6 +226,6 @@ export function chase(g, a) {
   pose(a, dx, dy)
   if (d <= step) {
     a.next = -1
-    if (bug(a.kind) && m.stumps?.includes(t.i) && !a.cooldown) g.enter(a, t.i)
+    if (canTunnel(a.kind) && m.stumps?.includes(t.i) && !a.cooldown) g.enter(a, t.i)
   }
 }

@@ -34,7 +34,11 @@ Use the fullscreen icon beside the sound control to toggle fullscreen on support
 
 Between rounds, press **Space** to advance as the local player or online host. Multiplayer starts with a shared three-second countdown on every new level or restart. The clock, both players and all enemies wait for GO.
 
-**Level Select** starts with 30 gardens. Finishing the Royal Garden opens the Himalayas tab with Snowline. The remaining 29 mountain levels appear individually as you progress. Existing saves with all gardens unlocked and a recorded level 30 finish also qualify. Prayer flags mark gardener-only crossings. The stream crab, jumping spider, snow leopard, red panda and bearded vulture follow the beetle, caterpillar, cat, crow and raven roles respectively. Mountain movement speed rises from 5% to 15% above level 30. Wrong turns are 25% less likely for enemies that can make them. Scouts remember sightings 20% longer and the snow leopard predicts turns 20% more often. Clear the highest unlocked level to unlock the next. **Debug mode** temporarily unlocks everything. Press **Space** during a local round to toggle wall and enemy immunity for all local gardeners. Objectives still apply. Debug selection alone does not change saved unlocks. For development, set `UNLOCK_ALL` in `src/config.js`.
+**Level Select** starts with 30 gardens. Finishing the Royal Garden opens the Himalayas tab with Snowline. The remaining 29 mountain levels appear individually as you progress. Existing saves with all gardens unlocked and a recorded level 30 finish also qualify. Prayer flags mark gardener-only crossings. The stream crab, jumping spider, snow leopard, red panda and bearded vulture follow the beetle, caterpillar, cat, crow and raven roles respectively. Mountain movement speed rises from 5% to 15% above level 30. Wrong turns are 25% less likely for enemies that can make them. Scouts remember sightings 20% longer and the snow leopard predicts turns 20% more often. Finishing the Himalayas unlocks **Outer Space** (61–90). A saved finish on level 60 also counts. Both gardeners start on grass near the lander. Two cyan shields lead out and block aliens and their shots. The ship is scenery you can walk behind. Grow all the paths and complete the water puzzles to activate the portal.
+
+The green alien sprints on sight, the winged alien hops walls, and the orange gunner pursues like a beetle. Look for its warning mark and glowing muzzle. Step sideways before the shot. A hit counts as a regular catch. Shots travel at gardener speed until they strike a barrier. Space uses the Garden speed and decision settings for levels 1–30.
+
+Clear the highest unlocked level to unlock the next. **Debug mode** temporarily unlocks everything. Press **Space** during a local round to toggle wall and enemy immunity for all local gardeners. Objectives still apply. Debug selection alone does not change saved unlocks. For development, set `UNLOCK_ALL` in `src/config.js`.
 
 ## Online Garden
 
@@ -59,7 +63,7 @@ Keep the host page open and visible. Hidden tabs may be throttled. A lost connec
 | `src/assets.js`, `src/render.js`, `src/landscape.js`, `src/sound.js` | Registry, world drawing, pooled effects and original Web Audio synthesis |
 | `art/`, `assets/` | SVG authoring scripts and ready-to-serve default and override packs |
 
-Levels 2–60 use deterministic depth-first carving, extra loops, a protected boundary start and a distant exit. Each numbered seed retries deterministically until the geometry passes validation. Both resting log orientations must work solo. Validation also checks the directed bramble return path, pre-flow access to the spring, paired dead-end stumps, spawn positions, occupancy and the first junction. The exact spawn and exit cells stay protected.
+Levels 2–90 use deterministic depth-first carving, extra loops, a protected boundary start and a distant exit. Each numbered seed retries deterministically until the geometry passes validation. Both resting log orientations must work solo. Validation also checks the directed bramble return path, pre-flow access to the spring, paired dead-end stumps, spawn positions, occupancy and the first junction. The exact spawn and exit cells stay protected.
 
 ### Tuning and performance
 
@@ -89,6 +93,8 @@ Put a transparent image such as `mint-hat.svg` in `assets/overrides/`. Map its k
 ```
 
 Reload. Paths are relative to the corresponding pack. Only `src` is needed to inherit the other defaults. Canvas anchors are fractions from the top left. Sprites face negative Y. The renderer can correct `right`, `down` or `left` art. For a horizontal sprite strip set `frames` and optional `fps`. Menu and sidebar images use the whole file. Replace `ui.player.one` separately for the sidebar. Leave feet and insect legs off the body art.
+
+The Garden players and portraits carry across all three worlds, including any Garden overrides. The space pack lives in `assets/space/`. Regenerate its SVGs with `node art/space.mjs`. Use the `space.` prefix for world overrides, for example `space.decor.lander` or `space.chaser.gunner.body`.
 
 The mountain pack lives in `assets/himalaya/`. Run `node art/himalaya.mjs` to regenerate it. Prefix a key from its manifest with `himalaya.` in the overrides manifest to change only the mountain version, for example `himalaya.chaser.cat.body`. Terrain variants use suffixes .1 through .3 alongside the base key.
 
@@ -125,4 +131,4 @@ ui.solo     ui.duo
 
 ## Verify
 
-With Node.js 22.12 or newer, run `node --test` from the root. Run `node tools/audit.mjs` for a separate reproducible sweep of 590 maze seeds, including the 59 numbered procedural levels. Pass another count as the first argument to vary the sample size. There is no install step. The tests cover generation, simulated solo traversal without enemies, gameplay rules, live-chaser stress, replication and asset files. Browser checks are separate. To repeat online verification, use two visible windows, host and join, complete the tutorial, pause from the guest, resume on the host, then reload the guest and reconnect. Check the tally and restored paths on both screens.
+With Node.js 22.12 or newer, run `node --test` from the root. Run `node tools/audit.mjs` for a separate reproducible sweep of 890 maze seeds, including the 89 numbered procedural levels. Pass another count as the first argument to vary the sample size. There is no install step. The tests cover generation, simulated solo traversal without enemies, gameplay rules, live-chaser stress, replication and asset files. Browser checks are separate. To repeat online verification, use two visible windows, host and join, complete the tutorial, pause from the guest, resume on the host, then reload the guest and reconnect. Check the tally and restored paths on both screens.

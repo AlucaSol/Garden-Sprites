@@ -6,7 +6,7 @@ import { boards, branches } from '../src/fairness.js'
 import { flood, route } from '../src/grid.js'
 import { zoneExits, hopOptions } from '../src/raven.js'
 
-const count = Number(process.argv[2] || 590)
+const count = Number(process.argv[2] || 890)
 const stats = {
   mazes: 0,
   states: 0,
@@ -25,8 +25,8 @@ const stats = {
 }
 const timings = []
 for (let k = 0; k < count; k++) {
-  const level = 2 + (k % 59)
-  const seed = k < 59 ? 31063 * level : 17 + k * 7919
+  const level = 2 + (k % 89)
+  const seed = k < 89 ? 31063 * level : 17 + k * 7919
   const start = performance.now()
   const m = generate(level, seed)
   timings.push(performance.now() - start)
@@ -66,7 +66,8 @@ for (let k = 0; k < count; k++) {
     // A closed gate can be the final approach to the exit. The spring must
     // already be reachable in that topology and the exit after release.
     if (board.water && !board.water.done) assert.ok(seen.has(board.water.ids[0]))
-    if (board.water?.done !== false || board.water.gate !== m.end + m.w) assert.ok(seen.has(m.end))
+    if (board.water?.done !== false || !m.cells[m.end].edges.includes(board.water.gate))
+      assert.ok(seen.has(m.end))
     assert.ok(m.cells.every((c) => !c.required || seen.has(c.i) || board.water?.gate === c.i))
     for (const s of m.spawns) {
       const enemy = flood(board, s.id, s.kind)

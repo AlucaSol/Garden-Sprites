@@ -5,6 +5,14 @@ export const SPEED = 4.65
 export const RADIUS = 0.28
 // Simulation ticks, grid cells and speed relative to the existing level curve.
 export const ENEMIES = {
+  gunner: {
+    role: 'pursuer',
+    speed: 1,
+    charge: 10,
+    cooldown: 3 * HZ,
+    junctionChance: 0.23,
+    crossingChance: 0.7,
+  },
   beetle: { role: 'pursuer', speed: 1, switchAdvantage: 2 },
   caterpillar: {
     role: 'scout',
@@ -143,10 +151,55 @@ export const LEVEL_NAMES = [
   'The Last Glacier',
   'Above the Clouds',
   'Roof of the World',
+  'First Landing',
+  'Lunar Lagoon',
+  'Meteor Meadow',
+  'Comet Crossing',
+  'Orbital Orchard',
+  'Starfall Station',
+  'Saturn Rings',
+  'Aurora Belt',
+  'Gravity Well',
+  'Nebula Nursery',
+  'Solar Flare',
+  'Cosmic Currents',
+  'Violet Moon',
+  'Twin Suns',
+  'Crater Gardens',
+  'Signal Ridge',
+  'Polaris Pool',
+  'Tidal Lock',
+  'Golden Orbit',
+  'Stardust Drift',
+  'Pulsar Peak',
+  'Diamond Planet',
+  'Midnight Transit',
+  'Nova Grove',
+  'Eclipse Valley',
+  'Andromeda',
+  'Quasar Quay',
+  'The Last Outpost',
+  'Event Horizon',
+  'Garden of Stars',
 ]
 export const GARDEN_LEVELS = 30
+export const HIMALAYA_END = 60
 export const LEVEL_COUNT = LEVEL_NAMES.length
 export function progression(n) {
+  if (n > HIMALAYA_END) {
+    const level = n - HIMALAYA_END
+    const base = progression(level)
+    const kinds = ['gunner', 'caterpillar', 'raven']
+    const count = Math.max(1, base.enemies.length)
+    return {
+      ...base,
+      space: true,
+      width: 21,
+      height: 13,
+      families: progression(20 + (((level - 1) * 7) % 11)).families,
+      enemies: Array.from({ length: count }, (_, i) => kinds[(level - 1 + i) % 3]),
+    }
+  }
   if (n > GARDEN_LEVELS) {
     const i = n - GARDEN_LEVELS - 1
     // New seeds with late-garden mechanics throughout. Ramp from the last garden's pace.

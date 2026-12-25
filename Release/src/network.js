@@ -49,6 +49,7 @@ export function snapshot(g, roundId, paused) {
     countdown: g.countdown || 0,
     paused,
     bits,
+    rays: m.spec.space ? g.rays.map((r) => [round(r.x), round(r.y), r.dx, r.dy]) : undefined,
     b: g.bloom,
     wins: g.wins,
     done: !!g.finished,
@@ -109,6 +110,19 @@ export class Replica {
       )
     )
       return false
+    if (
+      s.rays !== undefined &&
+      (!Array.isArray(s.rays) ||
+        s.rays.length > 8 ||
+        !s.rays.every(
+          (r) =>
+            Array.isArray(r) &&
+            r.length === 4 &&
+            r.every(Number.isFinite) &&
+            Math.abs(r[2]) + Math.abs(r[3]) === 1,
+        ))
+    )
+      return false
     this.seq = s.seq
     if (this.roundId !== s.roundId || !this.game) {
       this.game = new Game(s.n, 2)
@@ -122,6 +136,7 @@ export class Replica {
       s.bits.length !== Math.ceil(g.paths.length / 16)
     )
       return false
+    if (m.spec.space) g.rays = (s.rays || []).map(([x, y, dx, dy]) => ({ x, y, dx, dy }))
     Object.assign(g, {
       tick: s.t,
       countdown: s.countdown,
