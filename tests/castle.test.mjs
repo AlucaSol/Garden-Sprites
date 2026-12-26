@@ -20,9 +20,9 @@ const empty = (g) => {
 
 test('Castle opens after the pyramid finale and preserves completed saves', () => {
   assert.equal(LEVEL_COUNT, 180)
-  assert.doesNotMatch(levelGrid(150, 150), /Castle/)
+  assert.match(levelGrid(150, 150), /Castle/)
   assert.match(levelGrid(151, 151), /The Drawbridge/)
-  assert.doesNotMatch(levelGrid(151, 151), /Guardhouse/)
+  assert.match(levelGrid(151, 151), /title="Guardhouse[^>]+disabled/)
   for (const key of ['solo150', 'duo150']) {
     assert.equal(
       restoreProgress({ worlds: 5, unlocked: 150, best: { [key]: { score: 42 } } }, true).unlocked,

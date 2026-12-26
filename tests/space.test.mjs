@@ -11,9 +11,9 @@ import { Replica, snapshot } from '../src/network.js'
 import { levelGrid, restoreProgress, results } from '../src/ui.js'
 
 test('Outer Space opens after the Himalayas and honours previous finishes', () => {
-  assert.doesNotMatch(levelGrid(60, 60), /Outer Space|First Landing/)
+  assert.match(levelGrid(60, 60), /Outer Space/)
   assert.match(levelGrid(61, 61), /Outer Space/)
-  assert.doesNotMatch(levelGrid(61, 61), /Lunar Lagoon/)
+  assert.match(levelGrid(61, 61), /title="Lunar Lagoon[^>]+disabled/)
   assert.doesNotMatch(levelGrid(90, 60), /First Landing/)
   assert.match(levelGrid(90, 90), /Garden of Stars/)
   assert.match(results(new Game(60, 2), {}, false), /Enter Outer Space/)

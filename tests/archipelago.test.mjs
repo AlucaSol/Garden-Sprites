@@ -21,9 +21,9 @@ function until(g, condition) {
 }
 test('Archipelago unlocks after Space and recognises previous level 90 finishes', () => {
   assert.equal(ARCHIPELAGO_END, 120)
-  assert.doesNotMatch(levelGrid(90, 90), /Archipelago/)
+  assert.match(levelGrid(90, 90), /Archipelago/)
   assert.match(levelGrid(91, 91), /Sunrise Cay/)
-  assert.doesNotMatch(levelGrid(91, 91), /Palm Passage/)
+  assert.match(levelGrid(91, 91), /title="Palm Passage[^>]+disabled/)
   assert.match(results(new Game(90, 2), {}, false), /Enter Archipelago/)
   for (const key of ['solo90', 'duo90']) {
     const save = { worlds: 3, unlocked: 90, best: { [key]: { score: 100, time: 200 } } }

@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 80" fill="none" stroke-linecap="round" stroke-linejoin="round">
+<defs><linearGradient id="steel" x2="0" y2="1"><stop stop-color="#edf7ff"/><stop offset=".5" stop-color="#8da1b8"/><stop offset="1" stop-color="#45566f"/></linearGradient><linearGradient id="gold" x2="0" y2="1"><stop stop-color="#ffef99"/><stop offset="1" stop-color="#ce8b32"/></linearGradient></defs>
+<g stroke="#27384a" stroke-width="9"><path d="M-8 15L128 65M-8 65L128 15"/></g>
+<g stroke="url(#steel)" stroke-width="4"><path d="M-8 15L128 65M-8 65L128 15"/></g>
+<g stroke="#25354a" stroke-width="3" fill="url(#steel)">
+<rect x="1" y="18" width="23" height="10" rx="5" transform="rotate(20 12 23)"/><rect x="23" y="27" width="23" height="10" rx="5" transform="rotate(20 34 32)"/>
+<rect x="76" y="47" width="23" height="10" rx="5" transform="rotate(20 87 52)"/><rect x="98" y="55" width="23" height="10" rx="5" transform="rotate(20 109 60)"/>
+<rect x="1" y="53" width="23" height="10" rx="5" transform="rotate(-20 12 58)"/><rect x="23" y="45" width="23" height="10" rx="5" transform="rotate(-20 34 50)"/>
+<rect x="76" y="25" width="23" height="10" rx="5" transform="rotate(-20 87 30)"/><rect x="98" y="17" width="23" height="10" rx="5" transform="rotate(-20 109 22)"/>
+</g>
+<path d="M47 38V26a13 13 0 0 1 26 0v12" stroke="#263748" stroke-width="13"/><path d="M47 38V26a13 13 0 0 1 26 0v12" stroke="url(#steel)" stroke-width="7"/>
+<rect x="37" y="35" width="46" height="34" rx="7" fill="url(#gold)" stroke="#463626" stroke-width="3"/><path d="M43 42H77" stroke="#fff6be" stroke-width="3"/>
+<path d="M60 46a5 5 0 0 0-3 9l-1 6h8l-1-6a5 5 0 0 0-3-9" fill="#463626"/>
+</svg>

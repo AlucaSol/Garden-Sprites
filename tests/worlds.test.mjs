@@ -11,9 +11,9 @@ import { canCross } from '../src/grid.js'
 import { blocked, actor } from '../src/motion.js'
 
 test('the Himalayas appear one level at a time, including completed legacy saves', () => {
-  assert.doesNotMatch(levelGrid(30, 30), /Himalayas|Snowline/)
+  assert.match(levelGrid(30, 30), /Himalayas/)
   assert.match(levelGrid(31, 31), /Snowline/)
-  assert.doesNotMatch(levelGrid(31, 31), /Prayer Flag Pass/)
+  assert.match(levelGrid(31, 31), /title="Prayer Flag Pass[^>]+disabled/)
   assert.match(levelGrid(32, 31), /Prayer Flag Pass/)
   assert.equal(restoreProgress({ unlocked: 30, best: {} }, false).unlocked, 30)
   for (const key of ['solo30', 'duo30']) {

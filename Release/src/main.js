@@ -197,13 +197,15 @@ function local() {
     'local',
   )
 }
-function levels() {
+function levels(world = level) {
+  if (typeof world !== 'number') world = level
   const best = data.best['solo' + level]
   panel(
     'levels',
     'Level Select',
-    `<p>${levelName(level)}${best ? ' · Best ' + best.score + ' · ' + stamp(best.time) : ''}</p>` +
-      levelGrid(maxLevel(), level) +
+    `<p>Selected · ${levelName(level)}${best ? ' · Best ' + best.score + ' · ' + stamp(best.time) : ''}</p>` +
+      levelGrid(maxLevel(), level, world) +
+      (world > maxLevel() ? '<p>Complete the previous worlds to unlock these levels.</p>' : '') +
       `<div class="buttons">${primary('local', 'Local Garden')}${btn('online', 'Online Garden')}</div>` +
       back(),
     'levels',
@@ -361,10 +363,10 @@ const actions = {
   resume,
   fullscreen,
   world: (el) => {
-    changeLevel(Number(el.dataset.value))
-    levels()
+    levels(Number(el.dataset.value))
   },
   level: (el) => {
+    if (Number(el.dataset.value) > maxLevel()) return
     changeLevel(Number(el.dataset.value))
     levels()
   },

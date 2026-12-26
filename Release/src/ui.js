@@ -83,7 +83,7 @@ export function sliders(data) {
     `<label class="touch-toggle">On-screen controls<input type="checkbox" id="touch" ${data.touch ? 'checked' : ''}></label>`
   )
 }
-export function levelGrid(max, level) {
+export function levelGrid(max, level, world = level) {
   const worlds = [
     ['Garden', 0, ''],
     ['Himalayas', GARDEN_LEVELS, 'mountains'],
@@ -92,25 +92,22 @@ export function levelGrid(max, level) {
     ['Pyramids', ARCHIPELAGO_END, 'temples'],
     ['Castle', PYRAMIDS_END, 'castles'],
   ]
-  const index = worlds.filter(([, offset]) => level > offset).length - 1
+  const index = worlds.filter(([, offset]) => world > offset).length - 1
   const [, start, style] = worlds[index]
   const tabs =
-    max > GARDEN_LEVELS
-      ? `<div class="worlds">${worlds
-          .filter(([, offset]) => max > offset)
+    `<div class="worlds">${worlds
           .map(
             ([label, offset], i) =>
-              `<button data-cmd="world" data-value="${offset + 1}" aria-pressed="${index === i}">${label}</button>`,
+              `<button data-cmd="world" data-value="${offset + 1}" aria-label="${label}${max <= offset ? ', locked' : ''}" aria-pressed="${index === i}">${label}${max <= offset ? '<span aria-hidden="true"> &#128274;</span>' : ''}</button>`,
           )
           .join('')}</div>`
-      : ''
-  const end = index ? Math.min(max, start + 30) : GARDEN_LEVELS
+  const end = start + 30
   return (
     tabs +
     `<div class="levels ${style}">${LEVEL_NAMES.slice(start, end)
       .map((name, i) => {
         const n = start + i + 1
-        return `<button class="level ${n === level ? 'chosen' : ''}" data-cmd="level" data-value="${n}" title="${name}" ${n > max ? 'disabled' : ''}>${n > max ? img('lock') : ''}${n}</button>`
+        return `<button class="level ${n === level ? 'chosen' : ''}" data-cmd="level" data-value="${n}" title="${name}${n > max ? ' · Locked' : ''}" aria-label="Level ${n}, ${name}${n > max ? ', locked' : ''}" ${n > max ? 'disabled' : ''}><span>${n}</span>${n > max ? '<img class="level-lock" src="./assets/level-lock.svg" alt="" aria-hidden="true">' : ''}</button>`
       })
       .join('')}</div>`
   )

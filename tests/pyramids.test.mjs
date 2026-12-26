@@ -17,9 +17,9 @@ function noEnemies(g){g.chasers=[];g.actors=g.players}
 
 test('Pyramids unlock after 120 including on older completed saves',()=>{
  assert.equal(LEVEL_COUNT,180)
- assert.doesNotMatch(levelGrid(120,120),/Pyramids/)
+ assert.match(levelGrid(120, 120), /Pyramids/)
  assert.match(levelGrid(121,121),/The First Seal/)
- assert.doesNotMatch(levelGrid(121,121),/Twin Chambers/)
+ assert.match(levelGrid(121, 121), /title="Twin Chambers[^>]+disabled/)
  assert.match(results(new Game(120,2),{},false),/Enter Pyramids/)
  for(const key of ['solo120','duo120']){
   assert.equal(restoreProgress({worlds:4,unlocked:120,best:{[key]:{score:55,time:44}}},false).unlocked,121)
